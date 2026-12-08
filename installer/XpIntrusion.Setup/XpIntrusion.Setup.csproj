@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The installer: one file an administrator runs on an XProtect machine. It needs nothing but the
+       .NET Framework XProtect itself runs on. The plugin's files go inside it as a zip, which
+       build.ps1 -Installer makes from the staged plugin; built without one, it says so when run. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>XpIntrusion.Setup</RootNamespace>
+    <AssemblyName>Intrusion-Setup</AssemblyName>
+    <AssemblyTitle>Intrusion Central Setup</AssemblyTitle>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Setup.ico</ApplicationIcon>
+    <!-- XProtect and its plugin folder are under the 64-bit Program Files, so the installer must not run as a 32-bit program. -->
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.ServiceProcess" />
+    <EmbeddedResource Include="Setup.ico" LogicalName="Setup.ico" />
+    <EmbeddedResource Include="$(PayloadZip)" LogicalName="payload.zip" Condition="'$(PayloadZip)' != '' And Exists('$(PayloadZip)')" />
+    <!-- Alarm Tools for XProtect's own MSI, a released version, which build.ps1 -Installer fetches; installed after the plugin. -->
+    <EmbeddedResource Include="$(AlarmToolsMsi)" LogicalName="AlarmTools.msi" Condition="'$(AlarmToolsMsi)' != '' And Exists('$(AlarmToolsMsi)')" />
+  </ItemGroup>
+
+</Project>

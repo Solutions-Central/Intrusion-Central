@@ -1,0 +1,229 @@
+<UserControl x:Class="XpIntrusion.Ui.Views.SharedSchedulesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/XpIntrusion.Ui;component/Theme/Shared.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <DataTemplate x:Key="ListRow">
+                <Button Style="{StaticResource PickRow}" Command="{Binding Pick}" AutomationProperties.Name="{Binding Name}">
+                    <StackPanel Margin="16,6">
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Button>
+            </DataTemplate>
+            <DataTemplate x:Key="Toggle">
+                <ToggleButton Margin="0,0,6,6" Style="{StaticResource SmallToggle}" Content="{Binding Label}" IsChecked="{Binding IsOn}" IsEnabled="{Binding IsEnabled}" />
+            </DataTemplate>
+            <DataTemplate x:Key="Chip">
+                <Border CornerRadius="13" Background="{StaticResource Hover}" Padding="10,4" Margin="0,0,6,6">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Text}" FontSize="12.5" VerticalAlignment="Center" />
+                        <Button Margin="8,0,0,0" Style="{StaticResource LinkButton}" Content="✕" FontSize="11" Command="{Binding Remove}" AutomationProperties.Name="Remove" />
+                    </StackPanel>
+                </Border>
+            </DataTemplate>
+            <ItemsPanelTemplate x:Key="Wrap">
+                <WrapPanel />
+            </ItemsPanelTemplate>
+            <Style x:Key="GroupHead" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+                <Setter Property="Margin" Value="16,12,16,4" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!-- Schedules shared across panels (each panel runs it from its own schedule), arming first, then doors; and
+         the holiday calendars they skip. -->
+    <Grid TextElement.FontSize="13" DataContext="{Binding Schedules}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="340" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Background="{StaticResource Card}" BorderBrush="{StaticResource Hairline}" BorderThickness="0,0,1,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel>
+                    <DockPanel Margin="16,12,16,4">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SmallPrimary}" Content="Add Schedule" Command="{Binding AddSchedule}" Visibility="{Binding IsEditable, Converter={StaticResource Show}}" />
+                        <TextBlock Style="{StaticResource CardTitle}" Text="Schedules" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource GroupHead}" Text="Arming and Disarming" Visibility="{Binding HasArmingRows, Converter={StaticResource Show}}" />
+                    <ItemsControl ItemsSource="{Binding ArmingRows}" ItemTemplate="{StaticResource ListRow}" Focusable="False" BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" />
+                    <TextBlock Style="{StaticResource GroupHead}" Text="Doors" Visibility="{Binding HasDoorRows, Converter={StaticResource Show}}" />
+                    <ItemsControl ItemsSource="{Binding DoorRows}" ItemTemplate="{StaticResource ListRow}" Focusable="False" BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" />
+                    <DockPanel Margin="16,18,16,4">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" FontSize="12.5" Content="Add Holidays" Command="{Binding AddCalendar}" Visibility="{Binding IsEditable, Converter={StaticResource Show}}" />
+                        <TextBlock FontSize="12" Foreground="{StaticResource TextSecondary}" Text="Holidays" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding CalendarRows}" ItemTemplate="{StaticResource ListRow}" Focusable="False" BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" />
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="28,18,28,18" MaxWidth="1040" HorizontalAlignment="Left">
+                <StackPanel>
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding HasSchedule}" Value="False" />
+                                        <Condition Binding="{Binding HasCalendar}" Value="False" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Name" />
+                    <TextBox Style="{StaticResource Field}" FontSize="16" FontWeight="SemiBold" Height="34" Width="380" HorizontalAlignment="Left"
+                             Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsEditable}" AutomationProperties.Name="Name" />
+                </StackPanel>
+                <TextBlock Margin="0,8,0,0" Text="{Binding Problem}" Foreground="{StaticResource Problem}" FontSize="12" Visibility="{Binding HasProblem, Converter={StaticResource Show}}" />
+
+                <!-- A shared schedule. -->
+                <StackPanel Visibility="{Binding HasSchedule, Converter={StaticResource Show}}">
+                    <Border Margin="0,14,0,0" Style="{StaticResource SectionCard}" Padding="18,14">
+                        <StackPanel IsEnabled="{Binding IsEditable}">
+                            <TextBlock Style="{StaticResource CardTitle}" Text="What Happens" Margin="0,0,0,10" />
+                            <WrapPanel>
+                                <StackPanel Margin="0,0,28,0">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="Intrusion" />
+                                    <ItemsControl ItemsSource="{Binding IntrusionActions}" ItemTemplate="{StaticResource Toggle}" ItemsPanel="{StaticResource Wrap}" Focusable="False" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="Access Control" />
+                                    <ItemsControl ItemsSource="{Binding DoorActions}" ItemTemplate="{StaticResource Toggle}" ItemsPanel="{StaticResource Wrap}" Focusable="False" />
+                                </StackPanel>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Margin="0,14,0,0" Style="{StaticResource SectionCard}" Padding="18,14">
+                        <StackPanel IsEnabled="{Binding IsEditable}">
+                            <TextBlock Style="{StaticResource CardTitle}" Text="When" Margin="0,0,0,10" />
+                            <WrapPanel>
+                                <StackPanel Margin="0,0,28,8">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="At" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBox Style="{StaticResource Field}" Width="76" Text="{Binding Time, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Time, like 22:00" ToolTip="24-hour time, like 22:00" />
+                                        <CheckBox Margin="16,0,0,0" Style="{StaticResource SmallCheck}" VerticalAlignment="Center" Content="On" IsChecked="{Binding Enabled}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,0,8">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="Days" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                        <Button Margin="0,0,6,0" Style="{StaticResource SmallQuiet}" Content="Every Day" Command="{Binding EveryDay}" />
+                                        <Button Margin="0,0,6,0" Style="{StaticResource SmallQuiet}" Content="Weekdays" Command="{Binding Weekdays}" />
+                                        <Button Style="{StaticResource SmallQuiet}" Content="Weekends" Command="{Binding Weekends}" />
+                                    </StackPanel>
+                                    <ItemsControl ItemsSource="{Binding Days}" ItemTemplate="{StaticResource Toggle}" ItemsPanel="{StaticResource Wrap}" Focusable="False" />
+                                </StackPanel>
+                            </WrapPanel>
+                            <StackPanel Margin="0,4,0,0" Visibility="{Binding HasCalendars, Converter={StaticResource Show}}">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Skip On" />
+                                <ItemsControl ItemsSource="{Binding NotOn}" ItemTemplate="{StaticResource Toggle}" ItemsPanel="{StaticResource Wrap}" Focusable="False" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Margin="0,14,0,0" Style="{StaticResource SectionCard}" Padding="18,14">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource CardTitle}" Text="Where" Margin="0,0,0,10" />
+                            <WrapPanel IsEnabled="{Binding IsEditable}">
+                                <StackPanel Margin="0,0,20,8">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="Panels" />
+                                    <ComboBox Style="{StaticResource SmallSelect}" ItemContainerStyle="{StaticResource SelectItem}" Width="340" ItemsSource="{Binding GroupChoices}" SelectedItem="{Binding Group}"
+                                              DisplayMemberPath="Label" AutomationProperties.Name="Panel group" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,0,8">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="Add a Single Panel" />
+                                    <ComboBox Style="{StaticResource SmallSelect}" ItemContainerStyle="{StaticResource SelectItem}" Width="260" ItemsSource="{Binding AddPanelChoices}" SelectedItem="{Binding PanelToAdd}"
+                                              DisplayMemberPath="Label" AutomationProperties.Name="Add a single panel" />
+                                </StackPanel>
+                            </WrapPanel>
+                            <ItemsControl Margin="0,2,0,0" ItemsSource="{Binding ExtraPanels}" ItemTemplate="{StaticResource Chip}" ItemsPanel="{StaticResource Wrap}" Focusable="False"
+                                          IsEnabled="{Binding IsEditable}" Visibility="{Binding HasExtraPanels, Converter={StaticResource Show}}" />
+
+                            <!-- How the panels stand, in one line; each panel on request. -->
+                            <Border Margin="0,10,0,0" CornerRadius="8" Background="{StaticResource Hover}" Padding="12,10">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                        <Button Style="{StaticResource SmallQuiet}" Content="Mark All as Set Up" Command="{Binding MarkAllSetUp}" Margin="0,0,10,0"
+                                                Visibility="{Binding CanMarkAll, Converter={StaticResource Show}}" />
+                                        <Button Style="{StaticResource LinkButton}" FontSize="12.5" Content="{Binding ShowPanelsLabel}" Command="{Binding ToggleShowPanels}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <Ellipse Width="8" Height="8" Fill="{Binding SetupBrush}" VerticalAlignment="Top" Margin="0,6,10,0" />
+                                    <TextBlock Text="{Binding SetupLine}" Foreground="{StaticResource TextLight}" TextWrapping="Wrap" LineHeight="19" />
+                                </DockPanel>
+                            </Border>
+                            <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding PanelStates}" Focusable="False" Visibility="{Binding ShowPanels, Converter={StaticResource Show}}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" MinHeight="34" Padding="0,4">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="220" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Panel}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="1" Text="{Binding State}" Foreground="{Binding StateBrush}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0" />
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button Style="{StaticResource SmallQuiet}" Content="Mark as Set Up" Command="{Binding MarkSetUp}" Visibility="{Binding CanMarkSetUp, Converter={StaticResource Show}}" />
+                                                    <Button Style="{StaticResource LinkButton}" FontSize="12.5" Content="Undo" Command="{Binding Undo}" Visibility="{Binding CanUndo, Converter={StaticResource Show}}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Margin="0,12,0,0" HorizontalAlignment="Left" Style="{StaticResource LinkButton}" FontSize="12.5" Content="{Binding MoreLabel}" Command="{Binding ToggleMore}" />
+                            <StackPanel Margin="0,10,0,0" Orientation="Horizontal" Visibility="{Binding ShowMore, Converter={StaticResource Show}}" IsEnabled="{Binding IsEditable}">
+                                <TextBlock Text="Panel Schedule" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBox Style="{StaticResource Field}" Width="56" Text="{Binding Slot, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Panel schedule, 1 to 64" />
+                                <TextBlock Margin="12,0,0,0" Text="{Binding SlotNote}" Style="{StaticResource Quiet}" VerticalAlignment="Center" MaxWidth="560" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- What it does, in a sentence. -->
+                    <Border Margin="0,14,0,0" CornerRadius="10" Background="{StaticResource Hover}" Padding="18,14">
+                        <TextBlock Text="{Binding Summary}" Foreground="{StaticResource TextLight}" FontSize="13.5" TextWrapping="Wrap" LineHeight="20" />
+                    </Border>
+                </StackPanel>
+
+                <!-- A holiday calendar. -->
+                <StackPanel Visibility="{Binding HasCalendar, Converter={StaticResource Show}}">
+                    <Border Margin="0,14,0,0" Style="{StaticResource SectionCard}" Padding="16,14">
+                        <StackPanel IsEnabled="{Binding IsEditable}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Holiday List" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBox Style="{StaticResource Field}" Width="50" Text="{Binding HolidayList, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Holiday list" />
+                                <CheckBox Margin="20,0,0,0" Style="{StaticResource SmallCheck}" VerticalAlignment="Center" Content="Every year" IsChecked="{Binding EveryYear}" />
+                            </StackPanel>
+                            <TextBlock Margin="0,10,0,0" Style="{StaticResource Quiet}" Text="{Binding CalendarNote}" />
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,8">
+                                <TextBox Style="{StaticResource Field}" Width="130" Text="{Binding NewDate, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Date to add (12-25 or 2026-12-09)" ToolTip="12-25 for every year, or 2026-12-09" />
+                                <Button Margin="8,0,0,0" Style="{StaticResource SmallQuiet}" Content="Add Date" Command="{Binding AddDate}" IsDefault="False" />
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{Binding Dates}" ItemTemplate="{StaticResource Chip}" Focusable="False" ItemsPanel="{StaticResource Wrap}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <Button Margin="0,14,0,0" HorizontalAlignment="Left" Style="{StaticResource SmallQuiet}" Content="Remove" Command="{Binding Remove}">
+                    <Button.Visibility>
+                        <Binding Path="IsEditable" Converter="{StaticResource Show}" />
+                    </Button.Visibility>
+                </Button>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

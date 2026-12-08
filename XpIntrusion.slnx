@@ -1,0 +1,20 @@
+<Solution>
+  <Folder Name="/installer/">
+    <Project Path="installer/XpIntrusion.Setup/XpIntrusion.Setup.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/XpIntrusion.Core/XpIntrusion.Core.csproj" />
+    <Project Path="src/XpIntrusion.Drivers.Bosch/XpIntrusion.Drivers.Bosch.csproj" />
+    <Project Path="src/XpIntrusion.Plugin/XpIntrusion.Plugin.csproj" />
+    <Project Path="src/XpIntrusion.Ui/XpIntrusion.Ui.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/XpIntrusion.Core.Tests/XpIntrusion.Core.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/XpIntrusion.Bench/XpIntrusion.Bench.csproj" />
+    <Project Path="tools/XpIntrusion.Preview/XpIntrusion.Preview.csproj" />
+    <Project Path="tools/XpIntrusion.Probe/XpIntrusion.Probe.csproj" />
+    <Project Path="tools/XpIntrusion.Simulator/XpIntrusion.Simulator.csproj" />
+  </Folder>
+</Solution>

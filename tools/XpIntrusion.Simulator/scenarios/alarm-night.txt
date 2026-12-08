@@ -1,0 +1,21 @@
+# A night at one site, on panel 1. Run with:
+#   XpIntrusion.Simulator --panels 1 --scenario tools\XpIntrusion.Simulator\scenarios\alarm-night.txt
+# Each line is a console command (type help at the console for all of them).
+
+arm 1 1 instant
+arm 1 2 instant
+wait 5
+# A window opens in armed area 1: an alarm.
+alarm 1 1 5
+wait 10
+restore 1 5
+# Someone at the keypad disarms; the panel keeps the alarm in memory until cleared or re-armed.
+disarm 1 1
+wait 5
+card 1 1
+keypad 1 2 off
+ac 1 fail
+wait 30
+keypad 1 2 on
+ac 1 ok
+status 1

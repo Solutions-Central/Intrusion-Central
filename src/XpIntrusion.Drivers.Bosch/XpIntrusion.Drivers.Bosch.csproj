@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Talks to Bosch B and G Series panels over the Mode 2 integration protocol. No XProtect or screen code. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>XpIntrusion.Drivers.Bosch</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\XpIntrusion.Core\XpIntrusion.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\XpIntrusion.Core\Polyfills.cs" Link="Polyfills.cs" />
+    <InternalsVisibleTo Include="XpIntrusion.Core.Tests" />
+  </ItemGroup>
+
+</Project>

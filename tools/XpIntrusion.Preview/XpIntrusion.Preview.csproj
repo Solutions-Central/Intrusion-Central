@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Developer tool: shows the screens in a plain window, or renders them to an image, without XProtect. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>XpIntrusion.Preview</RootNamespace>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\PasscodePrompt.cs" Link="PasscodePrompt.cs" />
+    <Reference Include="System.Security" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\XpIntrusion.Core\XpIntrusion.Core.csproj" />
+    <ProjectReference Include="..\..\src\XpIntrusion.Ui\XpIntrusion.Ui.csproj" />
+    <ProjectReference Include="..\..\src\XpIntrusion.Drivers.Bosch\XpIntrusion.Drivers.Bosch.csproj" />
+  </ItemGroup>
+
+</Project>

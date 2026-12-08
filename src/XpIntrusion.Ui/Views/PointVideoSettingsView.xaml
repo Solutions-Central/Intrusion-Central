@@ -1,0 +1,53 @@
+<UserControl x:Class="XpIntrusion.Ui.Views.PointVideoSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/XpIntrusion.Ui;component/Theme/Programming.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="Show" />
+            <Style x:Key="Label" TargetType="TextBlock">
+                <Setter Property="Margin" Value="0,16,0,6" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="FontWeight" Value="Medium" />
+                <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+            </Style>
+            <Style x:Key="Kind" TargetType="CheckBox" BasedOn="{StaticResource SmallCheck}">
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="Foreground" Value="{StaticResource Text}" />
+                <Setter Property="Margin" Value="0,0,0,10" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!-- An Intrusion Point Video cell's settings, in the Smart Client's Properties pane while in setup mode. Kept with the view. -->
+    <Border Background="{StaticResource Card}" Padding="14,12,14,16">
+        <StackPanel TextElement.FontFamily="{StaticResource AppFont}" TextElement.FontSize="14" TextElement.Foreground="{StaticResource Text}">
+            <TextBlock Text="Intrusion Point Video" FontSize="16" FontWeight="Medium" />
+
+            <TextBlock Style="{StaticResource Label}" Text="Show Video When a Point Is" />
+            <CheckBox Style="{StaticResource Kind}" Content="Alarm" IsChecked="{Binding Alarm}" />
+            <CheckBox Style="{StaticResource Kind}" Content="Open" IsChecked="{Binding Open}" />
+            <CheckBox Style="{StaticResource Kind}" Content="Closed" IsChecked="{Binding Closed}" />
+            <CheckBox Style="{StaticResource Kind}" Content="Bypassed" IsChecked="{Binding Bypassed}" />
+
+            <TextBlock Style="{StaticResource Label}" Text="Points" />
+            <TextBlock Text="{Binding PointsText}" TextWrapping="Wrap" />
+            <Button Margin="0,10,0,0" HorizontalAlignment="Left" Style="{StaticResource SmallQuiet}" Content="Choose Points…" Command="{Binding ChoosePoints}" />
+
+            <TextBlock Style="{StaticResource Label}" Text="Afterwards" />
+            <ComboBox Style="{StaticResource SmallSelect}" ItemContainerStyle="{StaticResource SelectItem}" MinWidth="0" HorizontalAlignment="Stretch"
+                      ItemsSource="{Binding AfterChoices}" SelectedIndex="{Binding AfterIndex}" AutomationProperties.Name="Afterwards" />
+
+            <TextBlock Style="{StaticResource Label}" Text="While Waiting, Show" />
+            <ComboBox Style="{StaticResource SmallSelect}" ItemContainerStyle="{StaticResource SelectItem}" MinWidth="0" HorizontalAlignment="Stretch"
+                      ItemsSource="{Binding WaitingChoices}" SelectedIndex="{Binding WaitingIndex}" AutomationProperties.Name="While Waiting, Show" />
+            <ComboBox Margin="0,8,0,0" Style="{StaticResource SmallSelect}" ItemContainerStyle="{StaticResource SelectItem}" MinWidth="0" HorizontalAlignment="Stretch"
+                      ItemsSource="{Binding CameraChoices}" SelectedIndex="{Binding CameraIndex}" AutomationProperties.Name="Camera to Show While Waiting"
+                      Visibility="{Binding ShowsCameraPicker, Converter={StaticResource Show}}" />
+            <TextBlock Margin="0,6,0,0" Text="{Binding CameraNote}" FontSize="12.5" Foreground="{StaticResource TextTertiary}" TextWrapping="Wrap"
+                       Visibility="{Binding ShowsCameraPicker, Converter={StaticResource Show}}" />
+        </StackPanel>
+    </Border>
+</UserControl>

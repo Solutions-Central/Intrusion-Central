@@ -1,0 +1,10 @@
+bin/
+obj/
+artifacts/
+.vs/
+*.user
+*.suo
+
+# The Bosch protocol document is confidential and licensed. It must never be committed.
+*.pdf
+docs/vendor/

@@ -1,0 +1,173 @@
+<UserControl x:Class="XpIntrusion.Ui.Views.ChoosePointsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/XpIntrusion.Ui;component/Theme/Programming.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="Show" />
+
+            <!-- A line of the list: pressing it chooses or lets go of what it stands for. -->
+            <Style x:Key="PickLine" TargetType="Button">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Foreground" Value="{StaticResource Text}" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8">
+                                <ContentPresenter VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource Hover}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="Arrow" TargetType="Button">
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Width" Value="28" />
+                <Setter Property="Height" Value="40" />
+                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border Background="Transparent">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Border Width="720" Padding="30,26,30,24" CornerRadius="20" Background="{StaticResource Hover}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="1">
+        <StackPanel TextElement.FontFamily="{StaticResource AppFont}" TextElement.FontSize="15" TextElement.Foreground="{StaticResource Text}">
+            <TextBlock x:Name="Heading" Text="Choose Points" FontSize="24" FontWeight="Medium" Background="Transparent" />
+            <TextBlock Margin="0,6,0,0" Text="{Binding Subtitle}" Foreground="{StaticResource TextLight}" TextWrapping="Wrap" />
+
+            <Border Margin="0,16,0,0" Height="42" Padding="14,0" CornerRadius="12" Background="{StaticResource Ground}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="1">
+                <Grid>
+                    <TextBlock Text="Find a Point, Name or Area" FontSize="15" Foreground="{StaticResource TextTertiary}" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasFindText}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBox x:Name="Find" Style="{StaticResource AskBox}" FontSize="15" MaxLength="60" Text="{Binding FindText, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="Find a point, name or area" />
+                </Grid>
+            </Border>
+
+            <CheckBox Margin="0,14,0,0" Style="{StaticResource SmallCheck}" FontSize="14" Foreground="{StaticResource Text}"
+                      Content="Every Point, Including Ones Added Later" IsChecked="{Binding EveryPoint}" />
+
+            <!-- Panel, then area, then point. Only the lines in view are made. -->
+            <Border Margin="0,6,0,0" Height="452" CornerRadius="14" Background="{StaticResource Ground}" BorderBrush="{StaticResource Hairline}" BorderThickness="1"
+                    Padding="0,4" IsEnabled="{Binding CanPick}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
+                    <ItemsControl ItemsSource="{Binding Rows}" Focusable="False"
+                                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                  VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.Template>
+                            <ControlTemplate TargetType="ItemsControl">
+                                <ScrollViewer Focusable="False" CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsPresenter />
+                                </ScrollViewer>
+                            </ControlTemplate>
+                        </ItemsControl.Template>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Height="40" Margin="{Binding Indent}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="28" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button Style="{StaticResource Arrow}" Command="{Binding Expand}" AutomationProperties.Name="Open or Close"
+                                            Visibility="{Binding CanExpand, Converter={StaticResource Show}}">
+                                        <Path Width="10" Height="10" Data="M2.5,0.5 L7.5,5 L2.5,9.5" Stroke="{StaticResource TextSecondary}" StrokeThickness="1.6"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" RenderTransformOrigin="0.5,0.5">
+                                            <Path.RenderTransform>
+                                                <RotateTransform Angle="{Binding ChevronAngle}" />
+                                            </Path.RenderTransform>
+                                        </Path>
+                                    </Button>
+                                    <Button Grid.Column="1" Margin="0,0,12,0" Style="{StaticResource PickLine}" Command="{Binding Toggle}" AutomationProperties.Name="{Binding AccessibleName}">
+                                        <Grid Margin="6,0,10,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <!-- The box: chosen, partly chosen (some of what is under it), or not. -->
+                                            <Border x:Name="Box" Width="18" Height="18" CornerRadius="4" BorderThickness="1.5" BorderBrush="#5C6B7C" Background="Transparent" VerticalAlignment="Center">
+                                                <Grid>
+                                                    <Path Data="M3.5,8.6 L6.8,11.8 L13,4.8" Stroke="{StaticResource OnPrimary}" StrokeThickness="2" Margin="-1.5"
+                                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                          Visibility="{Binding IsOn, Converter={StaticResource Show}}" />
+                                                    <Rectangle Width="8" Height="2" RadiusX="1" RadiusY="1" Fill="{StaticResource OnPrimary}"
+                                                               Visibility="{Binding IsPartial, Converter={StaticResource Show}}" />
+                                                </Grid>
+                                            </Border>
+                                            <TextBlock Grid.Column="1" Margin="12,0,12,0" Text="{Binding Name}" FontWeight="{Binding Weight}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding Side}" FontSize="13" Foreground="{StaticResource TextTertiary}" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Button>
+                                </Grid>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsOn}" Value="True">
+                                        <Setter TargetName="Box" Property="Background" Value="{StaticResource Primary}" />
+                                        <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Primary}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsPartial}" Value="True">
+                                        <Setter TargetName="Box" Property="Background" Value="{StaticResource Primary}" />
+                                        <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Primary}" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Margin="0,40" Text="{Binding EmptyText}" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Top"
+                               Visibility="{Binding IsEmpty, Converter={StaticResource Show}}" />
+                </Grid>
+            </Border>
+
+            <Grid Margin="0,18,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding ChosenText}" FontSize="14" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" />
+                <Button x:Name="CancelButton" Grid.Column="1" Style="{StaticResource QuietButton}" Content="Cancel" IsCancel="True" Click="OnCancel" />
+                <Button Grid.Column="2" Margin="12,0,0,0" Style="{StaticResource PrimaryButton}" Content="Use These Points" Click="OnUse" />
+            </Grid>
+        </StackPanel>
+    </Border>
+</UserControl>

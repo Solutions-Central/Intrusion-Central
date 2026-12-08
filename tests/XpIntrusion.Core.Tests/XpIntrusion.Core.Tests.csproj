@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\XpIntrusion.Core\XpIntrusion.Core.csproj" />
+    <ProjectReference Include="..\..\src\XpIntrusion.Drivers.Bosch\XpIntrusion.Drivers.Bosch.csproj" />
+    <!-- Simulated panels over real TLS, for the end-to-end tests of our driver (SimulatorTests). -->
+    <ProjectReference Include="..\..\tools\XpIntrusion.Simulator\XpIntrusion.Simulator.csproj" />
+  </ItemGroup>
+
+  <!-- The installer's deciding is tested here. Only its Logic folder is shared: the rest of it is Windows-only. -->
+  <ItemGroup>
+    <Compile Include="..\..\installer\XpIntrusion.Setup\Logic\*.cs" Link="Setup\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- The Workspace list's step-by-step changes are plain collection code, so they are tested here too. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\XpIntrusion.Ui\ViewModels\RowCollection.cs" Link="Ui\RowCollection.cs" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,13 @@
+# Every panel at once: an alarm everywhere, then every connection dropped (a switch restart), to see
+# how the Event Server and the Smart Client cope with many changes and many reconnects together.
+#   XpIntrusion.Simulator --panels 300 --bind 0.0.0.0 --scenario tools\XpIntrusion.Simulator\scenarios\storm.txt
+
+wait 120
+alarm * 1
+wait 30
+restore * 1
+disarm * 1
+wait 30
+drop *
+wait 120
+stats

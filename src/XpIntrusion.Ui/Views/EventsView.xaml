@@ -1,0 +1,454 @@
+<UserControl x:Class="XpIntrusion.Ui.Views.EventsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:XpIntrusion.Ui.Views"
+             Focusable="False">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/XpIntrusion.Ui;component/Theme/Theme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="Show" />
+
+            <!-- Sizes that are smaller in a cell of a Smart Client view (IsCompact) than in the Intrusion tab. -->
+            <Style x:Key="PageTitle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="32" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsCompact}" Value="True">
+                        <Setter Property="FontSize" Value="22" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="DetailTitle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="24" />
+                <Setter Property="FontWeight" Value="Medium" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsCompact}" Value="True">
+                        <Setter Property="FontSize" Value="18" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="ListCard" TargetType="Border">
+                <Setter Property="Margin" Value="0,22,0,0" />
+                <Setter Property="Padding" Value="12,6,12,10" />
+                <Setter Property="CornerRadius" Value="24" />
+                <Setter Property="Background" Value="{StaticResource Card}" />
+                <Setter Property="BorderBrush" Value="{StaticResource Hairline}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsCompact}" Value="True">
+                        <Setter Property="Margin" Value="0,12,0,0" />
+                        <Setter Property="CornerRadius" Value="16" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+
+            <!-- The arrows that turn the calendar to the month before and the month after. -->
+            <Style x:Key="MonthArrow" TargetType="Button">
+                <Setter Property="Width" Value="38" />
+                <Setter Property="Height" Value="38" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" CornerRadius="19" Background="Transparent">
+                                <TextBlock Margin="0,-5,0,0" Text="{TemplateBinding Content}" FontSize="26" Foreground="{TemplateBinding Foreground}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource Card}" />
+                                    <Setter Property="Foreground" Value="{StaticResource Text}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- A date chosen from a small calendar: a button that shows the date, and under it a month to pick another from. -->
+            <DataTemplate x:Key="DatePick">
+                <Grid>
+                    <Button x:Name="Opener" Style="{StaticResource QuietButton}" Height="44" Padding="16,0" Content="{Binding Text}" Command="{Binding Toggle}"
+                            AutomationProperties.Name="{Binding Text}" />
+                    <Popup IsOpen="{Binding IsOpen, Mode=TwoWay}" StaysOpen="False" PlacementTarget="{Binding ElementName=Opener}" Placement="Bottom"
+                           VerticalOffset="6" AllowsTransparency="True" PopupAnimation="None">
+                        <Border Padding="14,12,14,14" CornerRadius="16" Background="{StaticResource Hover}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="1"
+                                TextElement.FontFamily="{StaticResource AppFont}" TextElement.FontSize="15" TextElement.Foreground="{StaticResource Text}">
+                            <StackPanel Width="266">
+                                <Grid Margin="0,0,0,8">
+                                    <Button Style="{StaticResource MonthArrow}" Content="‹" Command="{Binding Previous}" HorizontalAlignment="Left" AutomationProperties.Name="Previous Month" />
+                                    <TextBlock Text="{Binding MonthText}" FontWeight="Medium" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource MonthArrow}" Content="›" Command="{Binding Next}" HorizontalAlignment="Right" AutomationProperties.Name="Next Month" />
+                                </Grid>
+                                <UniformGrid Columns="7" TextElement.FontSize="13" TextElement.Foreground="{StaticResource TextTertiary}">
+                                    <TextBlock Text="S" TextAlignment="Center" />
+                                    <TextBlock Text="M" TextAlignment="Center" />
+                                    <TextBlock Text="T" TextAlignment="Center" />
+                                    <TextBlock Text="W" TextAlignment="Center" />
+                                    <TextBlock Text="T" TextAlignment="Center" />
+                                    <TextBlock Text="F" TextAlignment="Center" />
+                                    <TextBlock Text="S" TextAlignment="Center" />
+                                </UniformGrid>
+                                <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding Days}" Focusable="False">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="7" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Width="38" Height="38" Command="{Binding Pick}" Cursor="Hand" AutomationProperties.Name="{Binding AccessibleName}"
+                                                    FocusVisualStyle="{StaticResource FocusRing}">
+                                                <Button.Template>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border x:Name="Bd" Margin="2" CornerRadius="17" Background="{Binding Background}" BorderBrush="{Binding BorderBrush}" BorderThickness="1">
+                                                            <TextBlock Text="{Binding Text}" Foreground="{Binding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Button.Template>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </Popup>
+                </Grid>
+            </DataTemplate>
+
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!-- What happened, newest first, with three filters. Beside it, the recording for the selected event.
+         The list is as wide as its columns; the recording takes the rest of the page, however wide the screen. -->
+    <Grid x:Name="Page">
+        <!-- In a cell of a Smart Client view the page keeps tighter margins, so the list and the recording have the room. -->
+        <Grid.Style>
+            <Style TargetType="Grid">
+                <Setter Property="Margin" Value="24,18,24,40" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsCompact}" Value="True">
+                        <Setter Property="Margin" Value="14,10,14,12" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Grid.Style>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="22" />
+            <ColumnDefinition x:Name="RecordingColumn" Width="*" MinWidth="360" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- No taller than the page's view (set from the code behind): the list scrolls inside its card, so it
+             knows which lines are in view and draws only those. With few lines the card is as tall as they are. -->
+        <Grid x:Name="ListColumn" Grid.Row="1" VerticalAlignment="Top" Visibility="{Binding ShowsList, Converter={StaticResource Show}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- The title, the filters and Find. Over the list in the tab; across the whole page in a cell of a view
+                 (moved there from the code behind), so the list is only as wide as its columns and the recording keeps its room. -->
+            <Grid x:Name="Head">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Grid x:Name="FilterRow">
+                <!-- Column 1 holds Find in a cell of a view, where everything is on this one row (see PlaceHead). -->
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <!-- In a cell of a view: makes the cell fill the view, or go back. Double-clicking the title does the same. -->
+                <Button Grid.Column="5" Margin="12,0,0,0" Width="36" Height="36" VerticalAlignment="Bottom" Cursor="Hand" FocusVisualStyle="{StaticResource FocusRing}"
+                        Command="{Binding Cell.Toggle}" ToolTip="{Binding Cell.ToggleText}" AutomationProperties.Name="{Binding Cell.ToggleText}"
+                        Visibility="{Binding Cell.CanMaximize, Converter={StaticResource Show}}">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" CornerRadius="8" Background="Transparent" BorderBrush="{StaticResource ControlBorder}" BorderThickness="1">
+                                <Path Width="16" Height="16" Stretch="Uniform" Data="{Binding Cell.Icon}" Stroke="{StaticResource TextSecondary}" StrokeThickness="1.8"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource Hover}" />
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+                <StackPanel x:Name="TitleBlock" MouseLeftButtonDown="OnTitlePressed" Background="Transparent">
+                    <TextBlock Text="Activity" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="{Binding Summary}" Foreground="{StaticResource TextSecondary}" />
+                </StackPanel>
+                <ComboBox Grid.Column="2" Style="{StaticResource Select}" ItemContainerStyle="{StaticResource SelectItem}" VerticalAlignment="Bottom"
+                          ItemsSource="{Binding RangeChoices}" SelectedIndex="{Binding SelectedRangeIndex}" AutomationProperties.Name="Time Range" />
+                <ComboBox Grid.Column="3" Margin="12,0,0,0" Style="{StaticResource Select}" ItemContainerStyle="{StaticResource SelectItem}" VerticalAlignment="Bottom"
+                          ItemsSource="{Binding TypeChoices}" SelectedIndex="{Binding SelectedTypeIndex}" AutomationProperties.Name="Event Type" />
+                <ComboBox Grid.Column="4" Margin="12,0,0,0" Style="{StaticResource Select}" ItemContainerStyle="{StaticResource SelectItem}" VerticalAlignment="Bottom"
+                          ItemsSource="{Binding PanelChoices}" SelectedIndex="{Binding SelectedPanelIndex}" AutomationProperties.Name="Panel"
+                          Visibility="{Binding ShowsPanelFilter, Converter={StaticResource Show}}" />
+            </Grid>
+
+            <!-- Narrowing the list by what is typed: a point number, a name, an area, a panel, a person. -->
+            <!-- In a cell of a view Find moves up beside the filters and Export CSV is left to the tab (see PlaceHead). -->
+            <StackPanel x:Name="FindRow" Grid.Row="1" Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Margin="0,0,12,0" Style="{StaticResource QuietButton}" Content="Export CSV" Click="OnExport" VerticalAlignment="Center"
+                    AutomationProperties.Name="Export CSV" />
+            <Border x:Name="FindBox" Width="340" Height="44" Padding="14,0" CornerRadius="12" Background="{StaticResource Ground}"
+                    BorderBrush="{StaticResource ControlBorder}" BorderThickness="1">
+                <Grid>
+                    <TextBlock Text="Find a Point, Name, Area or Person" FontSize="15" Foreground="{StaticResource TextTertiary}" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasFindText}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBox Style="{StaticResource AskBox}" FontSize="16" MaxLength="60" Text="{Binding FindText, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="Find" />
+                </Grid>
+            </Border>
+            </StackPanel>
+            <TextBlock x:Name="ExportError" Grid.Row="2" Margin="0,8,0,0" Foreground="{StaticResource AlarmText}" HorizontalAlignment="Right" TextWrapping="Wrap" Visibility="Collapsed" />
+
+            <!-- The operator's own dates and times, when Custom Range is the time range chosen. -->
+            <StackPanel Grid.Row="3" Margin="0,14,0,0" Visibility="{Binding IsCustom, Converter={StaticResource Show}}">
+                <WrapPanel HorizontalAlignment="Right">
+                    <TextBlock Margin="0,0,10,0" Text="From" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" />
+                    <ContentControl Content="{Binding From}" ContentTemplate="{StaticResource DatePick}" Focusable="False" VerticalAlignment="Center" />
+                    <Border Margin="8,0,0,0" Width="112" Height="44" Padding="14,0" CornerRadius="12" Background="{StaticResource Ground}"
+                            BorderBrush="{StaticResource ControlBorder}" BorderThickness="1" VerticalAlignment="Center">
+                        <TextBox Style="{StaticResource AskBox}" FontSize="16" MaxLength="10" Text="{Binding FromTimeText, UpdateSourceTrigger=LostFocus}"
+                                 AutomationProperties.Name="From Time" KeyDown="OnTimeKey" GotKeyboardFocus="OnTimeFocus" />
+                    </Border>
+                    <TextBlock Margin="22,0,10,0" Text="To" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" />
+                    <ContentControl Content="{Binding To}" ContentTemplate="{StaticResource DatePick}" Focusable="False" VerticalAlignment="Center" />
+                    <Border Margin="8,0,0,0" Width="112" Height="44" Padding="14,0" CornerRadius="12" Background="{StaticResource Ground}"
+                            BorderBrush="{StaticResource ControlBorder}" BorderThickness="1" VerticalAlignment="Center">
+                        <TextBox Style="{StaticResource AskBox}" FontSize="16" MaxLength="10" Text="{Binding ToTimeText, UpdateSourceTrigger=LostFocus}"
+                                 AutomationProperties.Name="To Time" KeyDown="OnTimeKey" GotKeyboardFocus="OnTimeFocus" />
+                    </Border>
+                </WrapPanel>
+                <TextBlock Margin="0,10,0,0" Text="{Binding CustomProblem}" Foreground="{StaticResource AlarmText}" HorizontalAlignment="Right" TextWrapping="Wrap"
+                           Visibility="{Binding HasCustomProblem, Converter={StaticResource Show}}" />
+            </StackPanel>
+            </Grid>
+
+            <Border Grid.Row="1" Style="{StaticResource ListCard}" ClipToBounds="True" VerticalAlignment="Top">
+                <Grid x:Name="List">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- The headings. Every width is the operator's to change. A divider between two headings moves room
+                         between Name and the column beside it, so the list keeps its width: the first three resize the
+                         column they stand in, the last two the column to their right, which grows toward the left. The
+                         divider between the list and the recording resizes Name, and the recording gives or takes the room. -->
+                    <Grid x:Name="Header" Height="48" Margin="12,0,24,0" TextElement.FontSize="14" TextElement.FontWeight="Medium" TextElement.Foreground="{StaticResource TextTertiary}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="{Binding Layout.Time}" />
+                            <ColumnDefinition Width="{Binding Layout.Event}" />
+                            <ColumnDefinition Width="{Binding Layout.Point}" />
+                            <ColumnDefinition Width="{Binding Layout.Name}" />
+                            <ColumnDefinition Width="{Binding Layout.Area}" />
+                            <ColumnDefinition Width="{Binding Layout.Panel, FallbackValue=0}" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Margin="0,0,20,0" Text="Time" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Margin="0,0,20,0" Text="Event" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Margin="0,0,20,0" Text="Point" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Margin="0,0,20,0" Text="Name" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Margin="0,0,20,0" Text="Area" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="5" Text="Panel" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+
+                        <Thumb Grid.Column="0" Style="{StaticResource ColumnDivider}" Tag="Time" DragDelta="OnDividerDragged" MouseDoubleClick="OnDividerReset" />
+                        <Thumb Grid.Column="1" Style="{StaticResource ColumnDivider}" Tag="Event" DragDelta="OnDividerDragged" MouseDoubleClick="OnDividerReset" />
+                        <Thumb Grid.Column="2" Style="{StaticResource ColumnDivider}" Tag="Point" DragDelta="OnDividerDragged" MouseDoubleClick="OnDividerReset"
+                               Visibility="{Binding Layout.PointDrawn, Converter={StaticResource Show}}" />
+                        <Thumb Grid.Column="3" Style="{StaticResource ColumnDivider}" Tag="Area" DragDelta="OnDividerDragged" MouseDoubleClick="OnDividerReset"
+                               Visibility="{Binding Layout.AreaDrawn, Converter={StaticResource Show}}" />
+                        <Thumb Grid.Column="4" Style="{StaticResource ColumnDivider}" Tag="Panel" DragDelta="OnDividerDragged" MouseDoubleClick="OnDividerReset"
+                               Visibility="{Binding Layout.PanelDrawn, Converter={StaticResource Show}}" />
+                    </Grid>
+
+                    <!-- Only the lines in view are made, and made again for others as the list scrolls. The scroll bar
+                         always keeps its narrow place, so the lines stand exactly under the headings. -->
+                    <ItemsControl Grid.Row="1" ItemsSource="{Binding Rows}" Focusable="False"
+                                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                  VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.Template>
+                            <ControlTemplate TargetType="ItemsControl">
+                                <ScrollViewer Focusable="False" CanContentScroll="True" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsPresenter />
+                                </ScrollViewer>
+                            </ControlTemplate>
+                        </ItemsControl.Template>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <!-- The heading for a day: the events under it happened then. -->
+                                    <Border BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" Padding="12,0"
+                                            Visibility="{Binding IsDay, Converter={StaticResource Show}}">
+                                        <TextBlock Height="40" Padding="0,11,0,0" Text="{Binding DayText}" FontSize="14" Foreground="{StaticResource TextTertiary}" />
+                                    </Border>
+
+                                    <!-- Selecting an event shows its recording beside the list. The widths come from the
+                                         line itself, so they are right from the first moment the line is drawn. -->
+                                    <Button Style="{StaticResource TableRow}" Command="{Binding Select}" Background="{Binding RowBackground}" MinHeight="48"
+                                            AutomationProperties.Name="{Binding AccessibleName}"
+                                            Visibility="{Binding IsEvent, Converter={StaticResource Show}}">
+                                        <Grid Margin="12,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="{Binding Layout.Time}" />
+                                                <ColumnDefinition Width="{Binding Layout.Event}" />
+                                                <ColumnDefinition Width="{Binding Layout.Point}" />
+                                                <ColumnDefinition Width="{Binding Layout.Name}" />
+                                                <ColumnDefinition Width="{Binding Layout.Area}" />
+                                                <ColumnDefinition Width="{Binding Layout.Panel, FallbackValue=0}" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Margin="0,0,12,0" Text="{Binding TimeText}" Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <Border Grid.Column="1" Margin="0,0,12,0" Background="{Binding PillBackground}" CornerRadius="14" Height="28" Padding="12,0"
+                                                    HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Label}" Foreground="{Binding PillForeground}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            </Border>
+                                            <TextBlock Grid.Column="2" Margin="0,0,12,0" Text="{Binding PointText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="3" Margin="0,0,12,0" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="4" Margin="0,0,12,0" Text="{Binding Area}" Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="5" Text="{Binding Panel}" Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Border Grid.Row="2" BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" Visibility="{Binding IsEmpty, Converter={StaticResource Show}}">
+                        <TextBlock Margin="0,36" Text="{Binding EmptyText}" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Center" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <TextBlock Grid.Row="2" Margin="0,22,0,0" FontSize="14" Foreground="{StaticResource TextTertiary}" HorizontalAlignment="Center"
+                       Text="{Binding FooterText}" Visibility="{Binding HasFooter, Converter={StaticResource Show}}" />
+
+        </Grid>
+
+        <Thumb x:Name="PageDivider" Grid.Row="1" Grid.Column="1" Style="{StaticResource PageDivider}" Tag="Name" DragDelta="OnDividerDragged" MouseDoubleClick="OnDividerReset" />
+
+        <!-- The recording for the selected event. It keeps its place on screen while the list scrolls. -->
+        <Border x:Name="Aside" Grid.Row="1" Grid.Column="2" VerticalAlignment="Top" CornerRadius="24" Background="{StaticResource Card}"
+                BorderBrush="{StaticResource Hairline}" BorderThickness="1" Visibility="{Binding ShowsRecording, Converter={StaticResource Show}}">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Padding" Value="24" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsCompact}" Value="True">
+                            <Setter Property="Padding" Value="16,14" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <Grid>
+                <StackPanel Visibility="{Binding HasNoSelection, Converter={StaticResource Show}}">
+                    <TextBlock Text="Recording" Style="{StaticResource DetailTitle}" />
+                    <TextBlock Margin="0,6,0,0" Text="Select an event to see its recording." Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding HasSelection, Converter={StaticResource Show}}">
+                    <StackPanel x:Name="Heading">
+                        <!-- On a narrow page the recording stands in the list's place: the way back to it. -->
+                        <Button Margin="0,0,0,8" HorizontalAlignment="Left" Style="{StaticResource LinkButton}" FontSize="14" Content="‹ Back to List"
+                                Command="{Binding BackToList}" Visibility="{Binding ShowsBack, Converter={StaticResource Show}}" AutomationProperties.Name="Back to List" />
+                        <TextBlock Text="{Binding DetailTitle}" Style="{StaticResource DetailTitle}" />
+                        <TextBlock Margin="0,4,0,0" Text="{Binding DetailWhen}" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding HasCameras, Converter={StaticResource Show}}">
+
+                        <!-- Both cameras at once, always at the same moment: side by side or one above the other, whichever
+                             shows them bigger. Their size is set from the room there is, across and down, so the pictures,
+                             the timeline and the buttons fit on the screen together; a video viewer has no size of its own. -->
+                        <UniformGrid x:Name="Pictures" Margin="0,18,0,0" Rows="0" Columns="1" SizeChanged="OnPicturesSized">
+                            <StackPanel x:Name="Picture1">
+                                <Border x:Name="Frame1" Height="220" HorizontalAlignment="Left" Background="#0B0E12" ClipToBounds="True">
+                                    <ContentControl x:Name="VideoSlot1" Focusable="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+                                </Border>
+                                <TextBlock x:Name="Caption1" Margin="0,6,0,0" Text="{Binding Camera1Name}" FontSize="14" Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <StackPanel x:Name="Picture2" Margin="0,14,0,0" Visibility="{Binding HasTwoCameras, Converter={StaticResource Show}}">
+                                <Border x:Name="Frame2" Height="220" HorizontalAlignment="Left" Background="#0B0E12" ClipToBounds="True">
+                                    <ContentControl x:Name="VideoSlot2" Focusable="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+                                </Border>
+                                <TextBlock Margin="0,6,0,0" Text="{Binding Camera2Name}" FontSize="14" Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </UniformGrid>
+
+                        <!-- The timeline that plays the recordings and moves through them. It is supplied with the
+                             video: in the Smart Client it is XProtect's own, and it moves both pictures together. -->
+                        <ContentControl x:Name="TimelineSlot" Margin="0,18,0,0" MinHeight="96" Focusable="False"
+                                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+
+                        <!-- One row of buttons under the timeline, so the pictures can have the height. -->
+                        <Grid x:Name="Actions" Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button Margin="0,10,10,0" VerticalAlignment="Top" Style="{StaticResource QuietButton}" Content="Jump to Event" Command="{Binding JumpToEvent}" />
+                            <!-- Open in Playback and Export Clip: in the tab. A cell of a view keeps the room for the pictures. -->
+                            <views:RecordingActionsView x:Name="RecordingActions" Grid.Column="1" DataContext="{Binding Recording}">
+                                <views:RecordingActionsView.Style>
+                                    <Style TargetType="views:RecordingActionsView">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=views:EventsView}}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </views:RecordingActionsView.Style>
+                            </views:RecordingActionsView>
+                        </Grid>
+                    </StackPanel>
+
+                    <TextBlock Margin="0,18,0,0" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" LineHeight="24"
+                               Text="No camera is linked to this event. In the Management Client, cameras are associated with a point, its area or the panel under Access Control."
+                               Visibility="{Binding HasNoCameras, Converter={StaticResource Show}}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

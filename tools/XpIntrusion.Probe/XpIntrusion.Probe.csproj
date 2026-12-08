@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Developer tool: connects to a real panel and prints what it reports. Runs on the same .NET Framework XProtect uses. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>XpIntrusion.Probe</RootNamespace>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\PasscodePrompt.cs" Link="PasscodePrompt.cs" />
+    <Reference Include="System.Security" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\XpIntrusion.Core\XpIntrusion.Core.csproj" />
+    <ProjectReference Include="..\..\src\XpIntrusion.Drivers.Bosch\XpIntrusion.Drivers.Bosch.csproj" />
+  </ItemGroup>
+
+</Project>

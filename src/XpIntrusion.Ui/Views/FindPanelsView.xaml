@@ -1,0 +1,158 @@
+<UserControl x:Class="XpIntrusion.Ui.Views.FindPanelsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/XpIntrusion.Ui;component/Theme/Programming.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="Show" />
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!-- Find Panels: ask a range of addresses what they are; add a new one in Access Control with its line. -->
+    <Grid Margin="24,6,24,16" TextElement.FontSize="13">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,12">
+            <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource LinkButton}" FontSize="12.5" Content="Workspace" Command="{Binding Back}" VerticalAlignment="Center" />
+                <TextBlock Text=" › " Foreground="{StaticResource TextTertiary}" VerticalAlignment="Center" />
+                <TextBlock Text="Find Panels" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Margin="0,3,0,0" Text="{Binding SearchNote}" FontSize="12" Foreground="{StaticResource TextTertiary}" />
+        </StackPanel>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="440" />
+            </Grid.ColumnDefinitions>
+
+            <!-- The range and what answered. -->
+            <Border CornerRadius="10" Background="{StaticResource Card}" BorderBrush="{StaticResource Hairline}" BorderThickness="1">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Padding="14,10" BorderBrush="{StaticResource Hairline}" BorderThickness="0,0,0,1">
+                        <DockPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="From" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBox Style="{StaticResource Field}" Width="120" Text="{Binding From, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="First address" />
+                                <TextBlock Text="To" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="12,0,6,0" />
+                                <TextBox Style="{StaticResource Field}" Width="120" Text="{Binding To, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Last address" />
+                                <TextBlock Text="Port" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="12,0,6,0" />
+                                <TextBox Style="{StaticResource Field}" Width="64" Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Port" />
+                                <Button Margin="12,0,0,0" Style="{StaticResource SmallPrimary}" Content="Search" Command="{Binding Search}" IsEnabled="{Binding IsIdle}" IsDefault="True" />
+                                <Button Margin="8,0,0,0" Style="{StaticResource SmallQuiet}" Content="Stop" Command="{Binding StopSearch}" Visibility="{Binding IsSearching, Converter={StaticResource Show}}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding Status}" Foreground="{StaticResource TextSecondary}" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Margin="12,0,0,0" />
+                        </DockPanel>
+                    </Border>
+                    <TextBlock DockPanel.Dock="Top" Margin="14,8,14,0" Text="{Binding Problem}" Foreground="{StaticResource Problem}" TextWrapping="Wrap" Visibility="{Binding HasProblem, Converter={StaticResource Show}}" />
+                    <Grid DockPanel.Dock="Top" Height="30" Margin="0,4,0,0" TextElement.Foreground="{StaticResource TextTertiary}" TextElement.FontSize="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="140" />
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="90" />
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Margin="14,0,0,0" Text="Address" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="Model" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="Firmware" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="Automation" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="In XProtect" VerticalAlignment="Center" />
+                    </Grid>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <ItemsControl ItemsSource="{Binding Results}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Command="{Binding Pick}" Cursor="Hand" Foreground="{StaticResource Text}" FocusVisualStyle="{StaticResource FocusRing}" AutomationProperties.Name="{Binding Address}">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="Bd" Height="34" BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" Background="Transparent">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="140" />
+                                                            <ColumnDefinition Width="110" />
+                                                            <ColumnDefinition Width="90" />
+                                                            <ColumnDefinition Width="110" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Rectangle x:Name="Mark" Width="3" HorizontalAlignment="Left" Fill="{StaticResource Accent}" Visibility="Collapsed" />
+                                                        <TextBlock Margin="14,0,0,0" Text="{Binding Address}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Model}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding Firmware}" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="3" Text="{Binding Automation}" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="4" Text="{Binding State}" Foreground="{Binding StateBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    </Grid>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource Hover}" />
+                                                    </Trigger>
+                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource Selected}" />
+                                                        <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <!-- The chosen panel: add it, or what to do at the panel first. -->
+            <Border Grid.Column="2" CornerRadius="10" Background="{StaticResource Card}" BorderBrush="{StaticResource Hairline}" BorderThickness="1" Padding="16,14">
+                <StackPanel>
+                    <StackPanel Visibility="{Binding HasSelected, Converter={StaticResource Show}}">
+                        <TextBlock Text="{Binding SelectedTitle}" FontSize="15" FontWeight="SemiBold" />
+                        <StackPanel Margin="0,12,0,0" Visibility="{Binding SelectedIsReady, Converter={StaticResource Show}}">
+                            <TextBlock Text="Panel Name" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource Field}" Text="{Binding PanelName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Panel name" />
+                            <TextBlock Margin="0,12,0,4" Text="Line for Access Control" FontSize="12" Foreground="{StaticResource TextSecondary}" />
+                            <Border Padding="10,7" CornerRadius="6" Background="{StaticResource Ground}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="1">
+                                <TextBlock Text="{Binding AccessControlLine}" FontFamily="Consolas" FontSize="12.5" TextWrapping="Wrap" />
+                            </Border>
+                            <TextBlock Margin="0,8,0,0" FontSize="12" Foreground="{StaticResource TextTertiary}" TextWrapping="Wrap" LineHeight="18"
+                                       Text="Panels are added in the Management Client: Access Control › an Intrusion Panels integration › Panels, with the automation passcode. XProtect then reads the panel's programming." />
+                            <Button Margin="0,12,0,0" HorizontalAlignment="Left" Style="{StaticResource SmallPrimary}" Content="Copy for Access Control" Command="{Binding Copy}" />
+                        </StackPanel>
+                        <TextBlock Margin="0,10,0,0" Text="This panel is already in XProtect. Its programming is in the Workspace: Programming… on its row." Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedIsNew}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+
+                    <!-- A panel straight from the box, or one not yet set up for automation. -->
+                    <StackPanel Margin="0,14,0,0">
+                        <TextBlock Text="Prepare a New Panel" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <TextBlock Text="A new panel needs three things set at the panel before XProtect can take it over:" FontSize="12" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Visibility="{Binding SelectedNeedsPreparing, Converter={StaticResource Show}}" />
+                        <ItemsControl ItemsSource="{Binding PrepareSteps}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12.5" Foreground="{StaticResource TextLight}" Margin="0,0,0,8" LineHeight="18" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

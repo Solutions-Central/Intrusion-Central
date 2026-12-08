@@ -1,0 +1,199 @@
+<UserControl x:Class="XpIntrusion.Ui.Views.SharedProfilesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/XpIntrusion.Ui;component/Theme/Shared.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!-- Permission Levels: what a passcode does at a keypad and a card at a door, on equal terms; each level is
+         the same panel authority level on every panel it is on. -->
+    <Grid TextElement.FontSize="13">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="340" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Background="{StaticResource Card}" BorderBrush="{StaticResource Hairline}" BorderThickness="0,0,1,0" DataContext="{Binding Profiles}">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="16,12,16,10">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource SmallQuiet}" Content="Add Level" Command="{Binding AddProfile}" Visibility="{Binding IsEditable, Converter={StaticResource Show}}" />
+                    <TextBlock Style="{StaticResource CardTitle}" Text="Permission Levels" VerticalAlignment="Center" />
+                </DockPanel>
+                <Border DockPanel.Dock="Bottom" Padding="16,10" BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0">
+                    <TextBlock Style="{StaticResource Quiet}" Text="Each level is the same panel authority level on every panel it is on, so it means the same thing in every building." />
+                </Border>
+                <ListBox Style="{StaticResource PlainList}" ItemsSource="{Binding Rows}" BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource PickRow}" Command="{Binding Pick}" AutomationProperties.Name="{Binding Name}">
+                                <StackPanel Margin="16,7">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding People}" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="28,18,28,18" MaxWidth="1040" HorizontalAlignment="Left">
+                <StackPanel DataContext="{Binding Profiles}" Visibility="{Binding HasSelected, Converter={StaticResource Show}}">
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Name" />
+                    <TextBox Style="{StaticResource Field}" FontSize="16" FontWeight="SemiBold" Height="34" Width="360" HorizontalAlignment="Left" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                             IsEnabled="{Binding IsEditable}" AutomationProperties.Name="Level name" />
+                    <TextBlock Margin="0,10,0,0" Text="{Binding Meaning}" FontSize="14" Foreground="{StaticResource TextLight}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                        <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" />
+                        <TextBlock Margin="14,0,6,0" Text="Panel Level" FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" />
+                        <TextBox Style="{StaticResource Field}" Width="44" Text="{Binding Level, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsEditable}" AutomationProperties.Name="Panel level"
+                                 ToolTip="1 to 14. New levels take the highest one free, since a panel's own users most often have the low ones." />
+                    </StackPanel>
+                    <TextBlock Margin="0,8,0,0" Text="{Binding Problem}" Foreground="{StaticResource Problem}" FontSize="12" Visibility="{Binding HasProblem, Converter={StaticResource Show}}" />
+
+                    <!-- Two equal halves: intrusion at a keypad, access control at a door. -->
+                    <UniformGrid Margin="0,14,0,0" Columns="2">
+                        <Border Style="{StaticResource SectionCard}" Padding="16,14" Margin="0,0,12,0">
+                            <StackPanel IsEnabled="{Binding IsEditable}">
+                                <TextBlock Style="{StaticResource CardTitle}" Text="Intrusion · at a Keypad" />
+                                <TextBlock Style="{StaticResource Quiet}" Text="What their passcode does" Margin="0,2,0,10" />
+                                <CheckBox Style="{StaticResource SmallCheck}" Content="Arm (All On and Part On)" IsChecked="{Binding CodeArms}" />
+                                <CheckBox Style="{StaticResource SmallCheck}" Content="Disarm" IsChecked="{Binding CodeDisarms}" />
+                                <CheckBox Style="{StaticResource SmallCheck}" Content="Bypass points" IsChecked="{Binding CodeBypasses}" />
+                                <CheckBox Style="{StaticResource SmallCheck}" Content="Silence bells and reset sensors" IsChecked="{Binding CodeSilences}" />
+                                <CheckBox Style="{StaticResource SmallCheck}" Content="Unlock, cycle or secure doors from the keypad" IsChecked="{Binding CodeDoors}" />
+                                <CheckBox Style="{StaticResource SmallCheck}" Content="Change users and schedules" IsChecked="{Binding CodeChangesUsers}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource SectionCard}" Padding="16,14">
+                            <StackPanel IsEnabled="{Binding IsEditable}">
+                                <TextBlock Style="{StaticResource CardTitle}" Text="Access Control · at a Door" />
+                                <TextBlock Style="{StaticResource Quiet}" Text="What their card or fob does" Margin="0,2,0,10" />
+                                <CheckBox Style="{StaticResource SmallCheck}" Content="Opens doors while disarmed" IsChecked="{Binding CardWhileDisarmed}" />
+                                <CheckBox Style="{StaticResource SmallCheck}" Content="Opens doors while Part On" IsChecked="{Binding CardWhilePartOn}" />
+                                <CheckBox Style="{StaticResource SmallCheck}" Content="Opens doors while All On" IsChecked="{Binding CardWhileAllOn}" />
+                                <CheckBox Style="{StaticResource SmallCheck}" Content="Disarms the area when the door is opened" IsChecked="{Binding CardDisarms}" />
+                                <Border Margin="0,4,0,0" CornerRadius="6" Background="{StaticResource Hover}" Padding="10,8">
+                                    <TextBlock Text="{Binding CardNote}" FontSize="12" Foreground="{StaticResource TextLight}" TextWrapping="Wrap" LineHeight="18" />
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+
+                    <Button Margin="0,10,0,0" HorizontalAlignment="Left" Style="{StaticResource LinkButton}" FontSize="12.5" Content="{Binding ShowAllLabel}" Command="{Binding ToggleAll}" />
+                    <Border Margin="0,8,0,0" Style="{StaticResource SectionCard}" Padding="14,12" Visibility="{Binding ShowAll, Converter={StaticResource Show}}">
+                        <ItemsControl ItemsSource="{Binding AllPermissions}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="3" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox Style="{StaticResource SmallCheck}" FontSize="12" Content="{Binding Label}" IsChecked="{Binding IsOn}" IsEnabled="{Binding IsEnabled}" Margin="0,0,12,6" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+
+                    <Button Margin="0,12,0,0" HorizontalAlignment="Left" Style="{StaticResource SmallQuiet}" Content="Remove Level" Command="{Binding RemoveProfile}"
+                            Visibility="{Binding IsEditable, Converter={StaticResource Show}}" />
+                </StackPanel>
+
+                <!-- What Add Level can start from. -->
+                <Border Margin="0,16,0,0" Style="{StaticResource SectionCard}" Padding="16,14" DataContext="{Binding Profiles}" Visibility="{Binding IsEditable, Converter={StaticResource Show}}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="Add a Level From" />
+                        <TextBlock Style="{StaticResource Quiet}" Text="Pick the closest, then change what it allows." Margin="0,2,0,10" />
+                        <ItemsControl ItemsSource="{Binding StartingPoints}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Margin="0,0,8,8" Style="{StaticResource SmallQuiet}" Content="{Binding Label}" Command="{Binding Pick}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Side by side: every level, the keypad's questions first. -->
+                <Border Margin="0,16,0,0" Style="{StaticResource SectionCard}" DataContext="{Binding Profiles}">
+                    <StackPanel>
+                        <TextBlock Margin="14,10" Style="{StaticResource CardTitle}" Text="Side by Side" />
+                        <Grid Margin="14,0,14,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="240" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <ItemsControl Grid.Column="1" ItemsSource="{Binding ComparisonHeaders}" Focusable="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Rows="1" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Style="{StaticResource ColumnHead}" Text="{Binding}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Comparison}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" MinHeight="30" Padding="14,0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="240" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.ColumnSpan="2" Text="{Binding Label}" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,10,0,4"
+                                                       Visibility="{Binding IsHeading, Converter={StaticResource Show}}" />
+                                            <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Visibility="{Binding IsQuestion, Converter={StaticResource Show}}" />
+                                            <ItemsControl Grid.Column="1" ItemsSource="{Binding Cells}" Focusable="False" VerticalAlignment="Center">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <UniformGrid Rows="1" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding Text}" Foreground="{Binding Brush}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- What the Event Server says applying would run into (calm amber). -->
+                <Border Margin="0,14,0,0" Style="{StaticResource WarningNote}" Visibility="{Binding HasPlanWarnings, Converter={StaticResource Show}}">
+                    <ItemsControl ItemsSource="{Binding PlanWarnings}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" Foreground="#E9D9A8" FontSize="12.5" TextWrapping="Wrap" LineHeight="19" Margin="0,2" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

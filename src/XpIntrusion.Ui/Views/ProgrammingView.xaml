@@ -1,0 +1,322 @@
+<UserControl x:Class="XpIntrusion.Ui.Views.ProgrammingView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:XpIntrusion.Ui.Views"
+             Focusable="False">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/XpIntrusion.Ui;component/Theme/Programming.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="Show" />
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!-- A panel's programming as tables: one tab each, worked through like a spreadsheet. Dense on purpose. -->
+    <Grid Margin="24,6,24,14" TextElement.FontSize="13">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Where this is, how fresh it is, and the table's own tools. -->
+        <Grid Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <!-- Wraps and trims within its own column, so on a narrow Smart Client it never runs under the buttons. -->
+            <StackPanel Margin="0,0,12,0" ClipToBounds="True">
+                <WrapPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource LinkButton}" FontSize="12.5" Content="Workspace" Command="{Binding Back}" VerticalAlignment="Center" />
+                    <TextBlock Text=" › " Foreground="{StaticResource TextTertiary}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <TextBlock Text="{Binding ReadAtText}" FontSize="12" Foreground="{StaticResource TextTertiary}" VerticalAlignment="Center" />
+                </WrapPanel>
+                <TextBlock Margin="0,3,0,0" Text="{Binding KeysHint}" FontSize="11.5" Foreground="{StaticResource TextTertiary}" TextWrapping="Wrap"
+                           Visibility="{Binding IsTables, Converter={StaticResource Show}}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom" Visibility="{Binding IsTables, Converter={StaticResource Show}}">
+                <Grid Width="230">
+                    <TextBox Style="{StaticResource Field}" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Filter this table"
+                             ToolTip="Filter: any words in the row, or its number" />
+                    <TextBlock Margin="9,0,0,0" Text="Filter this table…" Foreground="{StaticResource TextTertiary}" VerticalAlignment="Center" IsHitTestVisible="False"
+                               Visibility="{Binding HasNoFilter, Converter={StaticResource Show}}" />
+                </Grid>
+                <Button Margin="8,0,0,0" Style="{StaticResource SmallQuiet}" Content="Plan Point Numbers…" Command="{Binding OpenPlan}"
+                        Visibility="{Binding IsPointsTable, Converter={StaticResource Show}}" BorderBrush="{StaticResource Accent}" Foreground="{StaticResource AccentHover}" />
+                <Button Margin="8,0,0,0" Style="{StaticResource SmallQuiet}" Content="{Binding AddRowLabel}" Command="{Binding AddRow}"
+                        Visibility="{Binding CanAddRows, Converter={StaticResource Show}}" />
+                <Button x:Name="RemoveButton" Margin="8,0,0,0" Style="{StaticResource SmallQuiet}" Content="{Binding RemoveRowLabel}" Click="OnRemoveRow"
+                        Visibility="{Binding CanAddRows, Converter={StaticResource Show}}" ToolTip="Removes the row of the selected cell when the changes are sent. Press again to keep it." />
+                <Button Margin="8,0,0,0" Style="{StaticResource SmallQuiet}" Content="Read Again" Command="{Binding Reload}" ToolTip="Fetch the programming the Event Server last read from the panel" />
+            </StackPanel>
+        </Grid>
+
+        <!-- One tab per table. Ctrl+Tab and Ctrl+Shift+Tab move between them. -->
+        <Border Grid.Row="1" BorderBrush="{StaticResource Hairline}" BorderThickness="0,0,0,1" Visibility="{Binding IsTables, Converter={StaticResource Show}}">
+            <ItemsControl ItemsSource="{Binding Tabs}" Focusable="False" KeyboardNavigation.TabNavigation="Local">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource TableTab}" Command="{Binding Pick}" AutomationProperties.Name="{Binding Label}" IsTabStop="False">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Label}" />
+                                <TextBlock Margin="6,0,0,0" Text="{Binding CountText}" Foreground="{StaticResource TextTertiary}" FontWeight="Normal" />
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+
+        <!-- The table. -->
+        <Grid Grid.Row="2" Margin="0,8,0,0" Visibility="{Binding IsTables, Converter={StaticResource Show}}">
+            <Border CornerRadius="10" Background="{StaticResource Card}" BorderBrush="{StaticResource Hairline}" BorderThickness="1" Padding="0,0,0,2"
+                    Visibility="{Binding HasSheet, Converter={StaticResource Show}}">
+                <Grid>
+                    <DataGrid x:Name="Grid" Style="{StaticResource ProgGrid}" ItemsSource="{Binding Rows}" FrozenColumnCount="1"
+                              BeginningEdit="OnBeginningEdit" PreparingCellForEdit="OnPreparingCellForEdit" CellEditEnding="OnCellEditEnding"
+                              PreviewKeyDown="OnGridKeyDown" AutomationProperties.Name="Programming table" />
+                    <TextBlock Margin="0,60,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Text="{Binding EmptyText}" Foreground="{StaticResource TextTertiary}"
+                               Visibility="{Binding IsTableEmpty, Converter={StaticResource Show}}" />
+                </Grid>
+            </Border>
+            <StackPanel Margin="0,60,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" MaxWidth="560">
+                <TextBlock Text="Reading the panel's programming…" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Center"
+                           Visibility="{Binding IsLoading, Converter={StaticResource Show}}" />
+                <TextBlock Text="{Binding NotReadText}" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" TextAlignment="Center" LineHeight="20"
+                           Visibility="{Binding IsNotRead, Converter={StaticResource Show}}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Plan Point Numbers takes the table's place. -->
+        <Grid Grid.Row="1" Grid.RowSpan="3" Margin="0,4,0,0" Visibility="{Binding IsPlanning, Converter={StaticResource Show}}">
+            <views:PointPlanView DataContext="{Binding Plan}" />
+        </Grid>
+
+        <!-- What is waiting to be sent. -->
+        <Border Grid.Row="3" Margin="0,10,0,0" Padding="14,0" Height="48" CornerRadius="10" Background="{StaticResource Bar}" BorderBrush="{StaticResource Hairline}" BorderThickness="1"
+                Visibility="{Binding IsTables, Converter={StaticResource Show}}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Ellipse Width="8" Height="8" Fill="{StaticResource Accent}" VerticalAlignment="Center" Margin="0,0,10,0" Visibility="{Binding HasChanges, Converter={StaticResource Show}}" />
+                <TextBlock Grid.Column="1" Text="{Binding ChangesText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding ChangesText}" />
+                <TextBlock Grid.Column="2" Margin="12,0" MaxWidth="460" Text="{Binding Status}" Foreground="{StaticResource TextSecondary}" FontSize="12" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Status}" />
+                <TextBlock Grid.Column="2" Margin="12,0" Text="{Binding ReadOnlyNote}" Foreground="{StaticResource TextTertiary}" FontSize="12" VerticalAlignment="Center"
+                           Visibility="{Binding HasReadOnlyNote, Converter={StaticResource Show}}" />
+                <Button Grid.Column="3" Style="{StaticResource SmallQuiet}" Content="Discard" Command="{Binding Discard}" IsEnabled="{Binding HasChanges}" />
+                <Button Grid.Column="4" Margin="8,0,0,0" Style="{StaticResource SmallPrimary}" Content="Review and Send…" Command="{Binding ReviewAndSend}" IsEnabled="{Binding HasChanges}" />
+            </Grid>
+        </Border>
+
+        <!-- A cell's own editor: days, choices, areas, levels per area, holiday dates, a new passcode. -->
+        <Grid Grid.RowSpan="4" Margin="-24,-6,-24,-14" DataContext="{Binding Editor}" Visibility="{Binding IsOpen, Converter={StaticResource Show}}"
+              KeyboardNavigation.TabNavigation="Cycle">
+            <Rectangle Fill="#C2080B0F" />
+            <Border MaxWidth="620" MinWidth="420" Margin="24" Padding="22,18,22,18" CornerRadius="14" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="{StaticResource Hover}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,4,0,0" Text="{Binding Subtitle}" FontSize="12" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap"
+                               Visibility="{Binding IsSecret, Converter={StaticResource Show}}" />
+
+                    <!-- Days, areas: a row of toggles. Choices (what a level allows): a list. -->
+                    <StackPanel Margin="0,14,0,0" Visibility="{Binding IsToggles, Converter={StaticResource Show}}">
+                        <ItemsControl ItemsSource="{Binding Toggles}" Focusable="False">
+                            <ItemsControl.Style>
+                                <Style TargetType="ItemsControl">
+                                    <Setter Property="ItemsPanel">
+                                        <Setter.Value>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Setter Property="ItemTemplate">
+                                        <Setter.Value>
+                                            <DataTemplate>
+                                                <ToggleButton Style="{StaticResource SmallToggle}" Content="{Binding Label}" IsChecked="{Binding IsOn}" />
+                                            </DataTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding TogglesAsList}" Value="True">
+                                            <Setter Property="ItemsPanel">
+                                                <Setter.Value>
+                                                    <ItemsPanelTemplate>
+                                                        <UniformGrid Columns="2" />
+                                                    </ItemsPanelTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                            <Setter Property="ItemTemplate">
+                                                <Setter.Value>
+                                                    <DataTemplate>
+                                                        <CheckBox Style="{StaticResource SmallCheck}" Content="{Binding Label}" IsChecked="{Binding IsOn}" Margin="0,0,16,8" />
+                                                    </DataTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ItemsControl.Style>
+                        </ItemsControl>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <Button Style="{StaticResource LinkButton}" FontSize="12" Content="All" Command="{Binding AllOn}" />
+                            <Button Margin="14,0,0,0" Style="{StaticResource LinkButton}" FontSize="12" Content="None" Command="{Binding AllOff}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Authority by area: one drop-down per area. -->
+                    <ItemsControl Margin="0,14,0,0" ItemsSource="{Binding Levels}" Focusable="False" Visibility="{Binding IsLevels, Converter={StaticResource Show}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="260" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding AreaName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <ComboBox Grid.Column="1" Style="{StaticResource SmallSelect}" ItemContainerStyle="{StaticResource SelectItem}" ItemsSource="{Binding Choices}"
+                                              DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Selected}" AutomationProperties.Name="{Binding AreaName}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- A holiday list's dates. -->
+                    <StackPanel Margin="0,14,0,0" Visibility="{Binding IsDates, Converter={StaticResource Show}}">
+                        <ItemsControl ItemsSource="{Binding Dates}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Margin="0,0,6,6" Padding="10,0,4,0" Height="28" CornerRadius="14" Background="{StaticResource Card}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="1">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                                            <Button Margin="6,0,0,0" Style="{StaticResource LinkButton}" FontSize="12" Content="Remove" Command="{Binding Remove}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <ComboBox Style="{StaticResource SmallSelect}" ItemContainerStyle="{StaticResource SelectItem}" Width="150" ItemsSource="{Binding MonthChoices}"
+                                      DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding NewMonth}" AutomationProperties.Name="Month" />
+                            <TextBox Margin="8,0,0,0" Style="{StaticResource Field}" Width="60" Text="{Binding NewDay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Day" />
+                            <Button Margin="8,0,0,0" Style="{StaticResource SmallQuiet}" Content="Add Date" Command="{Binding AddDate}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- A new passcode, typed twice. -->
+                    <StackPanel Margin="0,14,0,0" Visibility="{Binding IsSecret, Converter={StaticResource Show}}">
+                        <TextBlock Text="New Passcode" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,4" />
+                        <PasswordBox x:Name="Secret1" Style="{StaticResource SecretField}" PasswordChanged="OnSecretChanged" AutomationProperties.Name="New passcode" />
+                        <TextBlock Text="Again" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,10,0,4" />
+                        <PasswordBox x:Name="Secret2" Style="{StaticResource SecretField}" PasswordChanged="OnSecretChanged" AutomationProperties.Name="New passcode again" />
+                    </StackPanel>
+
+                    <TextBlock Margin="0,10,0,0" Text="{Binding Problem}" Foreground="{StaticResource Problem}" TextWrapping="Wrap" Visibility="{Binding HasProblem, Converter={StaticResource Show}}" />
+
+                    <StackPanel Margin="0,18,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Style="{StaticResource SmallQuiet}" Content="Cancel" Command="{Binding Cancel}" IsCancel="True" />
+                        <Button Margin="8,0,0,0" Style="{StaticResource SmallPrimary}" Content="Keep" Command="{Binding Save}" IsDefault="True" ToolTip="Keeps the change in the table; nothing is sent yet" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Review and Send. -->
+        <Grid Grid.RowSpan="4" Margin="-24,-6,-24,-14" DataContext="{Binding Review}" Visibility="{Binding IsOpen, Converter={StaticResource Show}}"
+              KeyboardNavigation.TabNavigation="Cycle">
+            <Rectangle Fill="#C2080B0F" />
+            <Border Width="820" MaxHeight="640" Margin="24" Padding="24,20,24,18" CornerRadius="14" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="{StaticResource Hover}" BorderBrush="{StaticResource ControlBorder}" BorderThickness="1">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Margin="0,4,0,0" Text="{Binding Note}" FontSize="12" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap"
+                                   Visibility="{Binding IsAsking, Converter={StaticResource Show}}" />
+                        <TextBlock Margin="0,4,0,0" Text="{Binding Summary}" Foreground="{StaticResource TextLight}" TextWrapping="Wrap"
+                                   Visibility="{Binding IsDone, Converter={StaticResource Show}}" />
+                    </StackPanel>
+                    <Grid Grid.Row="1" Margin="0,14,0,0" TextElement.FontSize="12" TextElement.Foreground="{StaticResource TextTertiary}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2.2*" />
+                            <ColumnDefinition Width="1.5*" />
+                            <ColumnDefinition Width="1.5*" />
+                            <ColumnDefinition Width="1.6*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="What" />
+                        <TextBlock Grid.Column="1" Text="Now" />
+                        <TextBlock Grid.Column="2" Text="After" />
+                        <TextBlock Grid.Column="3" Text="Panel" />
+                    </Grid>
+                    <ScrollViewer Grid.Row="2" Margin="0,4,0,0" VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" MinHeight="34" Padding="0,6">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="2.2*" />
+                                                <ColumnDefinition Width="1.5*" />
+                                                <ColumnDefinition Width="1.5*" />
+                                                <ColumnDefinition Width="1.6*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding What}" TextWrapping="Wrap" Margin="0,0,10,0" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Now}" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,10,0" />
+                                            <TextBlock Grid.Column="2" Text="{Binding After}" TextWrapping="Wrap" Margin="0,0,10,0" />
+                                            <TextBlock Grid.Column="3" Text="{Binding Result}" Foreground="{Binding ResultBrush}" TextWrapping="Wrap" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <StackPanel Grid.Row="3" Margin="0,10,0,0">
+                        <ItemsControl ItemsSource="{Binding Problems}" Focusable="False" Visibility="{Binding HasProblems, Converter={StaticResource Show}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" Foreground="{StaticResource Problem}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,3" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="Fix the changes above before sending." Foreground="{StaticResource TextSecondary}" FontSize="12" Visibility="{Binding HasProblems, Converter={StaticResource Show}}" />
+                        <TextBlock Text="{Binding Error}" Foreground="{StaticResource Problem}" TextWrapping="Wrap" Visibility="{Binding HasError, Converter={StaticResource Show}}" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="4" Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <TextBlock Text="Sending…" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,12,0" Visibility="{Binding IsSending, Converter={StaticResource Show}}" />
+                        <Button Style="{StaticResource SmallQuiet}" Content="Back" Command="{Binding Close}" IsCancel="True" Visibility="{Binding IsAsking, Converter={StaticResource Show}}" />
+                        <Button Margin="8,0,0,0" Style="{StaticResource SmallPrimary}" Content="Send to Panel" Command="{Binding Send}" IsEnabled="{Binding CanSend}"
+                                Visibility="{Binding IsAsking, Converter={StaticResource Show}}" />
+                        <Button Style="{StaticResource SmallPrimary}" Content="Done" Command="{Binding Close}" Visibility="{Binding IsDone, Converter={StaticResource Show}}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

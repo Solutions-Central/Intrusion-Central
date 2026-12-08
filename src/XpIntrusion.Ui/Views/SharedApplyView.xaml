@@ -1,0 +1,210 @@
+<UserControl x:Class="XpIntrusion.Ui.Views.SharedApplyView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/XpIntrusion.Ui;component/Theme/Shared.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="Count" TargetType="Border">
+                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="Background" Value="{StaticResource Hover}" />
+                <Setter Property="Padding" Value="10,8" />
+                <Setter Property="Margin" Value="0,0,10,0" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!-- Review and Apply: what applying changes, panel by panel; the apply's progress; and what was changed at panels. -->
+    <Grid Margin="28,16,28,16" TextElement.FontSize="13" DataContext="{Binding Apply}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1.25*" />
+            <ColumnDefinition Width="18" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Style="{StaticResource SectionCard}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="16,14,16,10">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource LinkButton}" FontSize="12.5" Content="Back" Command="{Binding Back}" VerticalAlignment="Center" />
+                        <TextBlock Text=" › " Foreground="{StaticResource TextTertiary}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Margin="0,4,0,0" Style="{StaticResource Quiet}" Text="{Binding Note}" />
+                    <TextBlock Margin="0,8,0,0" Style="{StaticResource Quiet}" Foreground="{StaticResource Problem}" Text="{Binding ReadOnlyReason}" Visibility="{Binding IsReadOnly, Converter={StaticResource Show}}" />
+                </StackPanel>
+
+                <!-- Buttons and the result line. -->
+                <Border DockPanel.Dock="Bottom" Padding="16,12" BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Margin="0,0,10,0" Style="{StaticResource SmallQuiet}" Content="Run in Background" Command="{Binding Back}" Visibility="{Binding ShowsRunInBackground, Converter={StaticResource Show}}" />
+                            <Button Style="{StaticResource SmallPrimary}" Content="Apply to Panels" Command="{Binding Apply}" IsEnabled="{Binding CanApply}" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding Result}" Foreground="{Binding ResultBrush}" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    </DockPanel>
+                </Border>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <StackPanel>
+                        <!-- Must be fixed first. -->
+                        <Border Margin="16,0,16,10" Style="{StaticResource WarningNote}" Visibility="{Binding HasProblems, Converter={StaticResource Show}}">
+                            <StackPanel>
+                                <TextBlock Text="Fix These Before Applying" FontWeight="SemiBold" Foreground="#E9D9A8" Margin="0,0,0,4" />
+                                <ItemsControl ItemsSource="{Binding Problems}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" Foreground="#E9D9A8" FontSize="12.5" TextWrapping="Wrap" Margin="0,2" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <Grid Height="28" Margin="16,0" Visibility="{Binding HasChangeLines, Converter={StaticResource Show}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="80" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource ColumnHead}" Text="Change" />
+                            <TextBlock Grid.Column="1" Style="{StaticResource ColumnHead}" Text="Panels" HorizontalAlignment="Right" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding PlanLines}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" Padding="16,7">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Panels}" Foreground="{StaticResource TextSecondary}" Margin="12,0,0,0" />
+                                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ItemsControl ItemsSource="{Binding LocalChanges}" Focusable="False" Visibility="{Binding ShowLocalChanges, Converter={StaticResource Show}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" Padding="16,7">
+                                        <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Border Margin="16,10,16,0" Style="{StaticResource WarningNote}" Visibility="{Binding HasWarnings, Converter={StaticResource Show}}">
+                            <ItemsControl ItemsSource="{Binding Warnings}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" Foreground="#E9D9A8" FontSize="12.5" TextWrapping="Wrap" Margin="0,2" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+
+                        <!-- Progress across every panel. -->
+                        <DockPanel Margin="16,16,16,6">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" FontSize="12" Content="Read Again" Command="{Binding Reload}" />
+                            <TextBlock Style="{StaticResource CardTitle}" Text="Panels" />
+                        </DockPanel>
+                        <TextBlock Margin="16,0,16,10" Style="{StaticResource Quiet}" Text="{Binding NoPanelsNote}" Visibility="{Binding HasNoPanels, Converter={StaticResource Show}}" />
+                        <StackPanel Visibility="{Binding HasPanels, Converter={StaticResource Show}}">
+                            <ProgressBar Margin="16,0" Height="8" Minimum="0" Maximum="100" Value="{Binding Progress, Mode=OneWay}" Foreground="{StaticResource Primary}" Background="{StaticResource Hover}" BorderThickness="0" />
+                            <UniformGrid Margin="16,12,6,8" Columns="4">
+                                <Border Style="{StaticResource Count}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Done}" FontSize="18" FontWeight="SemiBold" />
+                                        <TextBlock Text="In step" FontSize="12" Foreground="{StaticResource TextSecondary}" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Count}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Sending}" FontSize="18" FontWeight="SemiBold" />
+                                        <TextBlock Text="Sending now" FontSize="12" Foreground="{StaticResource TextSecondary}" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Count}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Waiting}" FontSize="18" FontWeight="SemiBold" />
+                                        <TextBlock Text="Offline · waiting" FontSize="12" Foreground="{StaticResource TextSecondary}" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Count}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Refused}" FontSize="18" FontWeight="SemiBold">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding HasRefusedOrNotReady}" Value="True">
+                                                            <Setter Property="Foreground" Value="{StaticResource Problem}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock Text="Refused or not ready" FontSize="12" Foreground="{StaticResource TextSecondary}" />
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding Refusals}" Focusable="False" Margin="0,0,0,10">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" Padding="16,7">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="180" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Panel}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Reason}" Foreground="{StaticResource Problem}" TextWrapping="Wrap" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- Changed at the panel. -->
+        <Border Grid.Column="2" Style="{StaticResource SectionCard}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="16,14,16,10">
+                    <TextBlock Text="Changed at the Panel" FontSize="15" FontWeight="SemiBold" />
+                    <TextBlock Margin="0,4,0,0" Style="{StaticResource Quiet}" Text="Things XProtect manages that someone changed at a keypad or in RPS. Nothing is overwritten until you choose." />
+                </StackPanel>
+                <Border DockPanel.Dock="Bottom" Padding="16,10" BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0">
+                    <TextBlock Style="{StaticResource Quiet}" Text="Users added at a keypad that XProtect does not manage are left alone. Every change is logged with the operator's name and the panels it reached." />
+                </Border>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <StackPanel>
+                        <TextBlock Margin="16,6" Style="{StaticResource Quiet}" Text="Nothing has been changed at a panel." Visibility="{Binding HasNoDifferences, Converter={StaticResource Show}}" />
+                        <ItemsControl ItemsSource="{Binding Differences}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" Padding="16,10">
+                                        <StackPanel>
+                                            <TextBlock TextWrapping="Wrap" LineHeight="19">
+                                                <Run Text="{Binding Panel, Mode=OneWay}" FontWeight="SemiBold" />
+                                                <Run Text=" · " Foreground="{StaticResource TextTertiary}" />
+                                                <Run Text="{Binding Text, Mode=OneWay}" />
+                                            </TextBlock>
+                                            <TextBlock Margin="0,2,0,6" Text="{Binding Origin}" FontSize="12" Foreground="{StaticResource TextTertiary}" />
+                                            <StackPanel Orientation="Horizontal" IsEnabled="{Binding DataContext.CanAnswer, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
+                                                <Button Style="{StaticResource SmallQuiet}" Content="Put Back" Command="{Binding PutBack}" />
+                                                <Button Margin="8,0,0,0" Style="{StaticResource SmallQuiet}" Content="Keep the Panel's" Command="{Binding Keep}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,36 @@
+name: Release
+
+# Push a tag such as v1.0.0 to build that version and publish its setup as a GitHub release.
+# The tag must match the version in Directory.Build.props.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build, test and make the setup
+        shell: pwsh
+        run: ./build.ps1 -Installer
+
+      - name: Publish the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $exe = Get-ChildItem artifacts/installer -Filter 'IntrusionCentral-Setup-*.exe' | Select-Object -First 1
+          if (-not $exe) { throw 'No setup was built.' }
+          $version = $exe.BaseName.Substring('IntrusionCentral-Setup-'.Length)
+          if ("v$version" -ne $env:TAG) { throw "The tag $env:TAG does not match the built version $version (Directory.Build.props)." }
+          gh release create $env:TAG $exe.FullName --title "Intrusion Central $env:TAG" --notes-file CHANGELOG.md

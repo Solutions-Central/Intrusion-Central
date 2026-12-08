@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Developer tool: how the link to the Smart Clients scales with the number of panels. Runs on the same
+       .NET Framework XProtect uses, so the numbers are the ones the Event Server and Smart Client see. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>XpIntrusion.Bench</RootNamespace>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\XpIntrusion.Core\XpIntrusion.Core.csproj" />
+  </ItemGroup>
+
+  <!-- The made-up history the tests use, for the history benchmark (see HistoryBench.cs). -->
+  <ItemGroup>
+    <Compile Include="..\..\tests\XpIntrusion.Core.Tests\SyntheticHistory.cs" Link="SyntheticHistory.cs" />
+    <Compile Include="..\..\src\XpIntrusion.Core\Polyfills.cs" Link="Polyfills.cs" />
+  </ItemGroup>
+
+</Project>
