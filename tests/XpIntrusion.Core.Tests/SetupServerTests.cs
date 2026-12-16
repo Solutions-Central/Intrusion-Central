@@ -48,13 +48,13 @@ public sealed partial class SetupTests
         DownloadPageText.UpdateConfig(doc, DownloadPageText.Entries("1.0.1"));
 
         Assert.True(DownloadPageText.IsRegistered(doc));
-        Assert.Equal("Intrusion Central (Solutions Central)",
+        Assert.Equal("Intrusion Central for XProtect (Solutions Central)",
             doc.SelectNodes("/sscm/systems/system/pages/page[@name='Default']/groups/group")!.Cast<XmlElement>().Last().GetAttribute("name"));
-        Assert.Equal("Intrusion Central Installer (Solutions Central)",
+        Assert.Equal("Intrusion Central for XProtect Installer (Solutions Central)",
             doc.SelectNodes("/sscm/systems/system/pages/page[@name='Admin']/groups/group")!.Cast<XmlElement>().Last().GetAttribute("name"));
         Assert.Equal(2, doc.SelectNodes("/sscm/groups/group[contains(@name, 'Intrusion Central')]")!.Count);
         Assert.Equal(4, doc.SelectNodes("/sscm/systems/system/visibility/languages/language/groups/group[contains(@name, 'Intrusion Central')]")!.Count);
-        XmlElement element = (XmlElement)doc.SelectSingleNode("/sscm/groups/group[@name='Intrusion Central Installer (Solutions Central)']/versions/version/elements/element")!;
+        XmlElement element = (XmlElement)doc.SelectSingleNode("/sscm/groups/group[@name='Intrusion Central for XProtect Installer (Solutions Central)']/versions/version/elements/element")!;
         Assert.Equal("IntrusionCentral-Setup-1.0.1.exe", element.GetAttribute("installerpath"));
         Assert.Equal("1.0.1", ((XmlElement)element.ParentNode!.ParentNode!).GetAttribute("name"));
 
@@ -73,16 +73,21 @@ public sealed partial class SetupTests
         string again = DownloadPageText.UpdatePage(with, entry)!;
 
         Assert.Equal(with, again);
-        Assert.True(with.IndexOf("AXIS Optimizer", StringComparison.Ordinal) < with.IndexOf("Intrusion Central Installer", StringComparison.Ordinal));
-        Assert.Contains("href=\"Intrusion Central (Solutions Central)/1.0.0/All Languages/en-US/IntrusionCentral-Setup-1.0.0.exe\"", with);
+        Assert.True(with.IndexOf("AXIS Optimizer", StringComparison.Ordinal) < with.IndexOf("Intrusion Central for XProtect Installer", StringComparison.Ordinal));
+        Assert.Contains("href=\"Intrusion Central for XProtect (Solutions Central)/1.0.0/All Languages/en-US/IntrusionCentral-Setup-1.0.0.exe\"", with);
         Assert.Contains("Not a Milestone Product", with);
         Assert.Contains("id=\"version1\"", with);
         Assert.Equal(page, DownloadPageText.UpdatePage(with, null));
 
-        // A plain bar of its group, as the Download Manager writes when it builds the page again, goes too.
-        string rebuilt = page.Replace("</div>\r\n\r\n</td></tr></table>", "</div>\r\n\r\n<div class=\"c_blue_t\"><h2>Intrusion Central (Solutions Central)</h2></div>\r\n\r\n</td></tr></table>");
-        Assert.NotEqual(page, rebuilt);
-        Assert.Equal(page, DownloadPageText.UpdatePage(rebuilt, null));
+        // A plain bar of its group, as the Download Manager writes when it builds the page again, goes too, under the
+        // product's name now and its former name.
+        foreach (string group in new[] { "Intrusion Central for XProtect (Solutions Central)", "Intrusion Central (Solutions Central)" })
+        {
+            string rebuilt = page.Replace("</div>\r\n\r\n</td></tr></table>", "</div>\r\n\r\n<div class=\"c_blue_t\"><h2>" + group + "</h2></div>\r\n\r\n</td></tr></table>");
+            Assert.NotEqual(page, rebuilt);
+            Assert.Equal(page, DownloadPageText.UpdatePage(rebuilt, null));
+        }
+
         Assert.Null(DownloadPageText.UpdatePage("<html>not a download page</html>", entry));
     }
 
@@ -100,7 +105,7 @@ public sealed partial class SetupTests
         foreach (DownloadEntry entry in DownloadPageText.Entries("0.2.0"))
         {
             Assert.True(File.Exists(DownloadPages.InstallerPath(machine.Httpdocs, entry)));
-            Assert.Contains("Intrusion Central Installer 0.2.0", File.ReadAllText(Path.Combine(DownloadPages.PageFolder(machine.Httpdocs, entry.Page), "default-da-DK.htm")));
+            Assert.Contains("Intrusion Central for XProtect Installer 0.2.0", File.ReadAllText(Path.Combine(DownloadPages.PageFolder(machine.Httpdocs, entry.Page), "default-da-DK.htm")));
         }
 
         Assert.True(File.Exists(Path.Combine(machine.Httpdocs, DownloadPages.BackupName)));
@@ -116,6 +121,57 @@ public sealed partial class SetupTests
         Assert.False(Directory.Exists(Path.Combine(machine.Httpdocs, "Admin", DownloadPageText.GroupFor(DownloadPageText.AdminPage))));
         Assert.False(Directory.Exists(Path.Combine(machine.Httpdocs, DownloadPageText.GroupFor(DownloadPageText.SmartClientPage))));
         Assert.False(File.Exists(Path.Combine(machine.Httpdocs, DownloadPages.BackupName)));
+    }
+
+    [Fact]
+    public void An_upgrade_from_the_former_name_leaves_one_entry_on_each_page_under_the_new_name()
+    {
+        // The configuration and a page as 1.0.0-beta.1 left them, when the product was called Intrusion Central.
+        var doc = new XmlDocument { PreserveWhitespace = true };
+        doc.LoadXml(SampleDownloadPages.Config);
+        DownloadEntry[] former = DownloadPageText.Entries("1.0.0-beta.1")
+            .Select(e => new DownloadEntry(e.Page, DownloadPageText.FormerGroupsFor(e.Page)[0], "Intrusion Central connects intrusion panels.", e.Version, e.FileName))
+            .ToArray();
+        DownloadPageText.UpdateConfig(doc, former);
+        Assert.True(DownloadPageText.IsRegistered(doc));
+
+        DownloadPageText.UpdateConfig(doc, DownloadPageText.Entries("1.0.0-beta.2"));
+        Assert.Empty(doc.SelectNodes("//group[@name='Intrusion Central (Solutions Central)' or @name='Intrusion Central Installer (Solutions Central)']")!.Cast<XmlNode>());
+        Assert.Equal(2, doc.SelectNodes("/sscm/groups/group[contains(@name, 'Intrusion Central for XProtect')]")!.Count);
+        DownloadPageText.UpdateConfig(doc, Array.Empty<DownloadEntry>());
+        Assert.Equal(SampleDownloadPages.Config, doc.OuterXml);
+
+        string page = SampleDownloadPages.Page("AXIS Optimizer", "AXIS Optimizer/x/All Languages/en-US/index.htm");
+        DownloadEntry entry = DownloadPageText.Entries("1.0.0-beta.2")[0];
+        string formerPage = DownloadPageText.UpdatePage(page, entry)!
+            .Replace("<!-- Intrusion Central for XProtect (Solutions Central) -->", "<!-- Intrusion Central (Solutions Central) -->")
+            .Replace("<!-- /Intrusion Central for XProtect -->", "<!-- /Intrusion Central -->")
+            .Replace("Intrusion Central for XProtect", "Intrusion Central");
+        Assert.DoesNotContain("Intrusion Central for XProtect", formerPage);
+
+        Assert.Equal(DownloadPageText.UpdatePage(page, entry), DownloadPageText.UpdatePage(formerPage, entry));
+        Assert.Equal(page, DownloadPageText.UpdatePage(formerPage, null));
+    }
+
+    [Fact]
+    public void The_installer_folders_kept_under_the_former_name_go_on_upgrade_and_on_removal()
+    {
+        var (machine, said) = Trial("eventserver=26.1 running; managementserver", Staged());
+        string[] formerFolders = new[] { DownloadPageText.SmartClientPage, DownloadPageText.AdminPage }
+            .Select(page => Path.Combine(DownloadPages.PageFolder(machine.Httpdocs, page), DownloadPageText.FormerGroupsFor(page)[0], "1.0.0-beta.1", "All Languages", "en-US"))
+            .ToArray();
+        foreach (string folder in formerFolders)
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, "IntrusionCentral-Setup-1.0.0-beta.1.exe"), "former");
+        }
+
+        Assert.Equal(SetupExitCode.Done, new SetupRunner(machine, said.Add).Run(new SetupOptions { Quiet = true, RestartEventServer = true }).Code);
+        Assert.All(formerFolders, f => Assert.False(Directory.Exists(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(f))))));
+
+        foreach (string folder in formerFolders) Directory.CreateDirectory(folder);
+        Assert.Equal(SetupExitCode.Done, new SetupRunner(machine, said.Add).Run(new SetupOptions { Mode = SetupMode.Uninstall, Quiet = true, RestartEventServer = true }).Code);
+        Assert.All(formerFolders, f => Assert.False(Directory.Exists(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(f))))));
     }
 
     // ---- A beta ----

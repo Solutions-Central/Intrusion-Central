@@ -7,7 +7,7 @@ namespace XpIntrusion.Core.Access
 {
     /// <summary>
     /// The cameras that go with each Intrusion unit, for Alarm Tools (Solutions Central's Alarm Manager plugin,
-    /// part of Intrusion Central): the Smart Client cannot read an Access Control unit's associated cameras, so the
+    /// part of Intrusion Central for XProtect): the Smart Client cannot read an Access Control unit's associated cameras, so the
     /// Event Server tells it. The text is Alarm Tools' "AlarmTools.SourceCameras" message, version 1: "v1", the
     /// publisher's id (this plugin's), then one line per unit, "unit|camera,camera" (XProtect's ids for the unit and
     /// its associated cameras, GUIDs with dashes). Units without cameras are left out. Pure.

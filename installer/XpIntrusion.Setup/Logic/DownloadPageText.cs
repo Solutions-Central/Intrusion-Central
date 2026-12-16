@@ -48,16 +48,28 @@ namespace XpIntrusion.Setup
     {
         public const string SmartClientPage = "Default";
         public const string AdminPage = "Admin";
-        public const string Title = "Intrusion Central Installer";
+        public const string Title = "Intrusion Central for XProtect Installer";
 
-        private const string StartMark = "<!-- Intrusion Central (Solutions Central) -->";
-        private const string EndMark = "<!-- /Intrusion Central -->";
+        private const string StartMark = "<!-- Intrusion Central for XProtect (Solutions Central) -->";
+        private const string EndMark = "<!-- /Intrusion Central for XProtect -->";
         private const string Crlf = "\r\n";
 
         /// <summary>The Solutions Central mark: an open ring around a dot.</summary>
         private const string Mark = "<svg width=\"15\" height=\"15\" viewBox=\"0 0 108 108\" style=\"display:block\"><path d=\"M85.21 25.9 A42 42 0 1 0 85.21 82.1\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"16\" stroke-linecap=\"round\"/><circle cx=\"54\" cy=\"54\" r=\"15\" fill=\"#3987e5\"/></svg>";
 
-        private static readonly string[] OurGroups = { GroupFor(SmartClientPage), GroupFor(AdminPage) };
+        /// <summary>
+        /// The banner marks the pages had before the product was renamed Intrusion Central for XProtect (1.0.0-beta.1 and
+        /// earlier). Blocks between them are taken out too, so an upgrade leaves one block on each page.
+        /// </summary>
+        private static readonly string[][] Marks =
+        {
+            new[] { StartMark, EndMark },
+            new[] { "<!-- Intrusion Central (Solutions Central) -->", "<!-- /Intrusion Central -->" },
+        };
+
+        /// <summary>The installer's groups under its name now and under its former name, which are all taken out before it is put back.</summary>
+        private static readonly string[] OurGroups =
+            new[] { SmartClientPage, AdminPage }.SelectMany(page => new[] { GroupFor(page) }.Concat(FormerGroupsFor(page))).ToArray();
 
         public static string FileName(string version) => "IntrusionCentral-Setup-" + version + ".exe";
 
@@ -69,17 +81,22 @@ namespace XpIntrusion.Setup
             return new[]
             {
                 new DownloadEntry(SmartClientPage, GroupFor(SmartClientPage),
-                    "Intrusion Central brings intrusion panels into XProtect: the Intrusion tab, its view items and the panels on the Smart Map. "
+                    "Intrusion Central for XProtect brings intrusion panels into the Smart Client: the Intrusion tab, its view items and the panels on the Smart Map. "
                     + "Run this installer on each Smart Client computer; it also installs Alarm Tools for XProtect. "
                     + beta + "Third-party software from Solutions Central, not a Milestone product.", version, FileName(version)),
                 new DownloadEntry(AdminPage, GroupFor(AdminPage),
-                    "Intrusion Central connects intrusion panels to XProtect. Run this single installer on the Event Server computer and on each "
+                    "Intrusion Central for XProtect connects intrusion panels to XProtect. Run this single installer on the Event Server computer and on each "
                     + "Management Client computer; it installs what that computer needs, with Alarm Tools for XProtect. "
                     + beta + "Third-party software from Solutions Central, not a Milestone product.", version, FileName(version)),
             };
         }
 
-        public static string GroupFor(string page) => page == AdminPage ? "Intrusion Central Installer (Solutions Central)" : "Intrusion Central (Solutions Central)";
+        public static string GroupFor(string page) =>
+            page == AdminPage ? "Intrusion Central for XProtect Installer (Solutions Central)" : "Intrusion Central for XProtect (Solutions Central)";
+
+        /// <summary>The page's group under the product's former name, Intrusion Central (1.0.0-beta.1 and earlier); also the folder its installer was kept in.</summary>
+        public static IReadOnlyList<string> FormerGroupsFor(string page) =>
+            new[] { page == AdminPage ? "Intrusion Central Installer (Solutions Central)" : "Intrusion Central (Solutions Central)" };
 
         /// <summary>Whether the Download Manager's configuration has the installer on a page.</summary>
         public static bool IsRegistered(XmlDocument config)
@@ -165,7 +182,11 @@ namespace XpIntrusion.Setup
         {
             if (html is null) throw new ArgumentNullException(nameof(html));
 
-            html = Regex.Replace(html, "(?s)\t\t" + Regex.Escape(StartMark) + ".*?" + Regex.Escape(EndMark) + "\r?\n", string.Empty);
+            foreach (string[] mark in Marks)
+            {
+                html = Regex.Replace(html, "(?s)\t\t" + Regex.Escape(mark[0]) + ".*?" + Regex.Escape(mark[1]) + "\r?\n", string.Empty);
+            }
+
             Match end = Regex.Match(html, "(?m)^</td></tr></table>");
             if (!end.Success) return null;
 

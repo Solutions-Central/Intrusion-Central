@@ -9,7 +9,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>XpIntrusion.Setup</RootNamespace>
     <AssemblyName>Intrusion-Setup</AssemblyName>
-    <AssemblyTitle>Intrusion Central Setup</AssemblyTitle>
+    <AssemblyTitle>Intrusion Central for XProtect Setup</AssemblyTitle>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Setup.ico</ApplicationIcon>

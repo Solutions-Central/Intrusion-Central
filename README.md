@@ -1,12 +1,13 @@
-# Intrusion Central
+# Intrusion Central for XProtect
 
-> **Beta.** Intrusion Central is in beta until more sites have used it. Releases are published as pre-releases, and
-> the version carries a beta label (1.0.0-beta.1). Try it on a test system first, and report what you find.
+> **Beta.** Intrusion Central for XProtect is in beta until more sites have used it. Releases are published as
+> pre-releases, and the version carries a beta label (1.0.0-beta.2). Try it on a test system first, and report
+> what you find.
 
-Intrusion Central brings intrusion panels into Milestone XProtect. Panels, areas, points, doors, outputs and
-keypads become XProtect Access units: they show their state on the Smart Map, take commands from a right-click,
-raise events for rules and alarms, and have their own tab in the Smart Client. The panel driver in this release
-is for Bosch B and G Series panels, reached over their automation interface.
+Intrusion Central for XProtect brings intrusion panels into Milestone XProtect. Panels, areas, points, doors,
+outputs and keypads become XProtect Access units: they show their state on the Smart Map, take commands from a
+right-click, raise events for rules and alarms, and have their own tab in the Smart Client. The panel driver in
+this release is for Bosch B and G Series panels, reached over their automation interface.
 
 The setup also installs [Alarm Tools for XProtect](https://github.com/Solutions-Central/Alarm-Tools-for-XProtect),
 which adds Send To, Hide, Panel and Area columns and filters to the Smart Client's Alarm Manager.
@@ -21,9 +22,10 @@ which adds Send To, Hide, Panel and Area columns and filters to the Smart Client
   permissions and recorded under the operator's name.
 - **Events and alarms.** Every change on a panel is recorded and raised on its unit as an XProtect Access event
   (point alarm, trouble, faulted, restored, bypassed; area armed and disarmed; panel online and offline; door,
-  output and device events). When a panel comes online, Intrusion Central creates three alarm definitions for
-  it: Alarm (point alarms, High), Trouble (device, door, panel and point troubles and the panel going offline,
-  Medium) and Warning (bypassed points, Low). An alarm is closed only when the panel reports the condition over.
+  output and device events). When a panel comes online, Intrusion Central for XProtect creates three alarm
+  definitions for it: Alarm (point alarms, High), Trouble (device, door, panel and point troubles and the panel
+  going offline, Medium) and Warning (bypassed points, Low). An alarm is closed only when the panel reports the
+  condition over.
 - **Intrusion tab in the Smart Client.** Workspace (panels, areas, points, doors and outputs, with their
   actions), Activity (every event, searchable, with the recordings of its cameras and XProtect's timeline) and
   Reports.
@@ -45,7 +47,7 @@ which adds Send To, Hide, Panel and Area columns and filters to the Smart Client
 
 ## Install
 
-Run `IntrusionCentral-Setup-<release>.exe` (for example `IntrusionCentral-Setup-1.0.0-beta.1.exe`) as an administrator on the Event Server and on every PC that runs the
+Run `IntrusionCentral-Setup-<release>.exe` (for example `IntrusionCentral-Setup-1.0.0-beta.2.exe`) as an administrator on the Event Server and on every PC that runs the
 Smart Client or the Management Client. It says what it found and what it will do before it does anything. It
 asks for open XProtect clients to be closed and never closes them itself, and restarts the Event Server only
 when you agree to it. The same file upgrades, repairs and uninstalls (it is listed in Installed Apps).
@@ -93,7 +95,7 @@ assemblies come from Milestone's NuGet packages at build time and are never ship
 
 ## Notes
 
-Intrusion Central is an independent product. It is not made, endorsed or certified by Bosch or Milestone
+Intrusion Central for XProtect is an independent product. It is not made, endorsed or certified by Bosch or Milestone
 Systems, and nothing here claims that it is approved for or compatible with any particular panel. Bosch and
 Milestone XProtect are trademarks of their owners.
 

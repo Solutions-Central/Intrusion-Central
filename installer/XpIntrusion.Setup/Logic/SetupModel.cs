@@ -339,11 +339,14 @@ namespace XpIntrusion.Setup
     /// <summary>The words used for versions, parts and actions, in one place so the pages, the log and the tests agree.</summary>
     public static class SetupText
     {
-        public const string Product = "Intrusion Central";
+        public const string Product = "Intrusion Central for XProtect";
+
+        /// <summary>The product's name up to 1.0.0-beta.1. Its installer folder and download page entries are taken away on upgrade.</summary>
+        public const string FormerProduct = "Intrusion Central";
 
         public const string Publisher = "Solutions Central";
 
-        public const string ShortName = "Intrusion Central";
+        public const string ShortName = Product;
 
         public static string Name(XProtectPart part) =>
             part == XProtectPart.EventServer ? "Event Server" : part == XProtectPart.ManagementClient ? "Management Client" : "Smart Client";

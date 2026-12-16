@@ -66,6 +66,13 @@ namespace XpIntrusion.Setup
                     {
                         Directory.Delete(old, true);
                     }
+
+                    // And the folder it was kept in under the product's former name.
+                    foreach (string former in DownloadPageText.FormerGroupsFor(entry.Page))
+                    {
+                        string folder = Path.Combine(PageFolder(httpdocs, entry.Page), former);
+                        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+                    }
                 }
 
                 XmlDocument doc = Load(config);
@@ -96,8 +103,11 @@ namespace XpIntrusion.Setup
                     string folder = PageFolder(httpdocs, page);
                     if (!Directory.Exists(folder)) continue;
                     UpdatePages(folder, null, log);
-                    string group = Path.Combine(folder, DownloadPageText.GroupFor(page));
-                    if (Directory.Exists(group)) Directory.Delete(group, true);
+                    foreach (string name in new[] { DownloadPageText.GroupFor(page) }.Concat(DownloadPageText.FormerGroupsFor(page)))
+                    {
+                        string group = Path.Combine(folder, name);
+                        if (Directory.Exists(group)) Directory.Delete(group, true);
+                    }
                 }
 
                 // The copy kept from before the first change goes once the configuration is back to it.

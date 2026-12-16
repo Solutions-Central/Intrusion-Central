@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-beta.2 — unreleased
+
+- Renamed Intrusion Central for XProtect, in line with Alarm Tools for XProtect and Network Central for XProtect:
+  in Installed Apps, the setup, the Management Server's download pages and the release title. Upgrading from
+  1.0.0-beta.1 replaces its download page entries and their installer folders, and moves the installer kept for
+  uninstalling from Program Files\Intrusion Central to Program Files\Intrusion Central for XProtect.
+
 ## 1.0.0-beta.1 — 2026-12-16
 
 First version of Intrusion Central, released as a beta until more sites have used it.

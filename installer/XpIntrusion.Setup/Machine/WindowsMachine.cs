@@ -34,6 +34,7 @@ namespace XpIntrusion.Setup
         private readonly string _pluginFolder;
         private readonly string _dataFolder;
         private readonly string _setupFolder;
+        private readonly string _formerSetupFolder;
         private readonly string? _httpdocs;
         private IReadOnlyCollection<Guid> _keptDefinitions = new List<Guid>();
 
@@ -52,6 +53,7 @@ namespace XpIntrusion.Setup
             _pluginFolder = Path.Combine(_milestone, "MIPPlugins", "XpIntrusion");
             _dataFolder = DataFolderPath;
             _setupFolder = Path.Combine(programFiles, SetupText.Product);
+            _formerSetupFolder = Path.Combine(programFiles, SetupText.FormerProduct);
             _httpdocs = Httpdocs();
         }
 
@@ -277,6 +279,8 @@ namespace XpIntrusion.Setup
                 key.SetValue("NoModify", 1, RegistryValueKind.DWord);
                 key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
             }
+
+            RemoveFormerSetupFolder();
         }
 
         public void UnlistFromApps()
@@ -286,6 +290,7 @@ namespace XpIntrusion.Setup
                 machine.DeleteSubKeyTree(AppsKey, false);
             }
 
+            RemoveFormerSetupFolder();
             if (!Directory.Exists(_setupFolder)) return;
 
             // A program cannot remove itself while it runs. When this is the kept copy, its folder goes once it has ended.
@@ -303,6 +308,28 @@ namespace XpIntrusion.Setup
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
                 _log.Write("The installer's own folder could not be removed: " + ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// The folder the installer was kept in before the product was renamed (Program Files\Intrusion Central): its
+        /// copy of the installer goes, and the folder too once nothing else is in it.
+        /// </summary>
+        private void RemoveFormerSetupFolder()
+        {
+            if (!Directory.Exists(_formerSetupFolder)) return;
+            string me = Path.GetFullPath(Assembly.GetExecutingAssembly().Location);
+            if (me.StartsWith(_formerSetupFolder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)) return;
+            try
+            {
+                string kept = Path.Combine(_formerSetupFolder, SetupFile);
+                if (File.Exists(kept)) File.Delete(kept);
+                if (!Directory.EnumerateFileSystemEntries(_formerSetupFolder).Any()) Directory.Delete(_formerSetupFolder);
+                _log.Write("Removed the installer kept under the former name, in " + _formerSetupFolder + ".");
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                _log.Write("The installer's folder from before the rename could not be removed: " + ex.Message);
             }
         }
 

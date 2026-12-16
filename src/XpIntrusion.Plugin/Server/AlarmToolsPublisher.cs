@@ -9,7 +9,7 @@ using XpIntrusion.Core.Model;
 namespace XpIntrusion.Plugin.Server
 {
     /// <summary>
-    /// Event Server: tells Alarm Tools (Solutions Central's Alarm Manager plugin, part of Intrusion Central) in every
+    /// Event Server: tells Alarm Tools (Solutions Central's Alarm Manager plugin, part of Intrusion Central for XProtect) in every
     /// Smart Client what it cannot find out itself about Intrusion units:
     ///   - the cameras associated with each unit in the Management Client (<see cref="SourceCamerasText"/>), so a
     ///     selected Intrusion event shows them in the Alarm Manager's preview and gets them on the export list, in

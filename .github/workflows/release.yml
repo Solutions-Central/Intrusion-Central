@@ -2,7 +2,7 @@ name: Release
 
 # Push a tag such as v1.0.0-beta.1 to build that release and publish its setup on GitHub.
 # The tag must match the release in Directory.Build.props (VersionPrefix and VersionSuffix).
-# Intrusion Central stays a beta until more sites use it: every release is published as a pre-release.
+# Intrusion Central for XProtect stays a beta until more sites use it: every release is published as a pre-release.
 on:
   push:
     tags: ['v*.*.*']
@@ -34,4 +34,4 @@ jobs:
           if (-not $exe) { throw 'No setup was built.' }
           $release = $exe.BaseName.Substring('IntrusionCentral-Setup-'.Length)
           if ("v$release" -ne $env:TAG) { throw "The tag $env:TAG does not match the built release $release (Directory.Build.props)." }
-          gh release create $env:TAG $exe.FullName --prerelease --title "Intrusion Central $env:TAG (Beta)" --notes-file CHANGELOG.md
+          gh release create $env:TAG $exe.FullName --prerelease --title "Intrusion Central for XProtect $env:TAG (Beta)" --notes-file CHANGELOG.md
