@@ -145,6 +145,17 @@ namespace XpIntrusion.Core.Link
         bool Restore();
     }
 
+    /// <summary>
+    /// A channel that can ask the server to send its answers to every client, marked for this one, instead of to this
+    /// client's address. For when answers by address stop arriving while the server's messages to everyone still do:
+    /// found on 2026-12-15 on an Event Server where another plugin (Alarm Tools 1.2.0) shared XProtect's message bus.
+    /// Every request sent while it is on carries the mark, so every kind of answer comes back, not only the site.
+    /// </summary>
+    public interface IRepliesToAllChannel : IMessageChannel
+    {
+        bool RepliesToAll { get; set; }
+    }
+
     /// <summary>The site as it is sent to clients, with the number that tells one state from the next.</summary>
     public sealed class SnapshotMessage
     {

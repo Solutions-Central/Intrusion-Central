@@ -233,7 +233,8 @@ namespace XpIntrusion.Preview
             if (feed.Current.IsDemo) ProgrammingPreview.Apply(args, shell, feed.Current, clock);
 
             // The shared (multi-panel) pages, on a made-up school district, are in SharedPreview.cs.
-            if (feed.Current.IsDemo) SharedPreview.Apply(args, shell, feed.Current);
+            // --no-shared: as a production Smart Client shows it, without the shared pages (they are on only beside a marker file).
+            if (feed.Current.IsDemo && !args.Contains("--no-shared")) SharedPreview.Apply(args, shell, feed.Current);
 
             // For looking at what is under a closed Workspace row: open rows by name, as clicking their arrows would.
             if (Value(args, "--open") is string openRows)

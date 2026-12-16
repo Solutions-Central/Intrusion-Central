@@ -140,6 +140,31 @@ namespace XpIntrusion.Setup
                 }
             }
 
+            // What the plugin added to XProtect goes only when asked: the panels in particular cannot be brought back.
+            if (_options.Mode == SetupMode.Uninstall && state.Part(XProtectPart.EventServer).Present)
+            {
+                Heading("In XProtect");
+                Choice("Also remove its alarm definitions and recording rules", _options.RemoveSettings, ticked => _options.RemoveSettings = ticked);
+                Note("Only the ones the plugin made. Unticked, they stay in XProtect for an administrator to keep or delete.");
+                Choice("Also remove the panels (their Access Control integrations)", _options.RemovePanels, ticked => _options.RemovePanels = ticked);
+                if (_options.RemovePanels)
+                {
+                    Warning("Every panel added under Access Control as Intrusion Panels goes from XProtect, with its units, the cameras set on them "
+                        + "and the categories chosen for its events. This cannot be undone: a panel added again starts from the beginning.");
+                }
+                else
+                {
+                    Note("Unticked, the panels stay in XProtect's configuration, without the plugin to connect them.");
+                }
+            }
+
+            if (_options.Mode == SetupMode.Uninstall && state.AlarmToolsInstalled != null)
+            {
+                Heading("Alarm Tools");
+                Choice("Also remove Alarm Tools for XProtect", _options.RemoveAlarmTools, ticked => _options.RemoveAlarmTools = ticked);
+                Note("It works on its own (Send To, Hide and the Alarm Manager's filters), so it stays unless this is ticked.");
+            }
+
             if (plan.CanGoOn && plan.Afterwards.Count > 0)
             {
                 Heading("Good to Know");
@@ -298,6 +323,9 @@ namespace XpIntrusion.Setup
 
         private FlowLayoutPanel? _column;
 
+        /// <summary>The page's content, all of it, for drawing the page to an image.</summary>
+        internal Control? PageContent => _column;
+
         private void Clear()
         {
             _page.Controls.Clear();
@@ -322,6 +350,18 @@ namespace XpIntrusion.Setup
         {
             var box = new Panel { BackColor = ProblemBack, Padding = new Padding(12, 10, 12, 10), AutoSize = true, MaximumSize = new Size(612, 0), Margin = new Padding(0, 2, 0, 4) };
             box.Controls.Add(new Label { Text = text, AutoSize = true, MaximumSize = new Size(586, 0), ForeColor = Problem });
+            Add(box);
+        }
+
+        /// <summary>A tick box that changes an option and shows the plan again for it.</summary>
+        private void Choice(string text, bool ticked, Action<bool> set)
+        {
+            var box = new CheckBox { Text = text, AutoSize = true, Checked = ticked, Margin = new Padding(0, 2, 0, 0) };
+            box.CheckedChanged += (s, e) =>
+            {
+                set(box.Checked);
+                ShowPlan();
+            };
             Add(box);
         }
 

@@ -787,6 +787,100 @@ public class LinkTests
     private static PanelSource Source(Guid id, string name, FakeFeed feed) => new(id, name, "key", string.Empty, () => feed);
 
     /// <summary>A message bus in memory. Delivery happens at once, on the sender's thread.</summary>
+    [Fact]
+    public void When_answers_by_address_are_lost_but_the_server_is_there_the_client_asks_for_answers_to_everyone()
+    {
+        DateTimeOffset now = T0;
+        var bus = new Bus();
+        using var demo = new DemoSiteFeed(() => T0);
+        demo.Start();
+        using var server = new SiteLinkServer(demo, demo, bus.Server);
+        server.Start();
+        var lossy = new Lossy(bus.AddClient());
+        var said = new List<string>();
+        using var client = new RemoteSiteFeed(lossy, "operator", clock: () => now) { Log = said.Add };
+        client.Start(false);
+        Assert.True(client.ServerAnswering);
+
+        // From now on XProtect loses the server's answers to this client; what the server sends everyone still arrives.
+        lossy.DropAnswers = true;
+        foreach (int second in new[] { 5, 10, 15 })
+        {
+            now = T0.AddSeconds(second);
+            client.Check();
+            if (second == 10) bus.Server.Send(LinkIds.Snapshot, LinkJson.Write(new SnapshotMessage(VersionOf(client), null) { SentAt = now }));
+        }
+
+        Assert.False(lossy.RepliesToAll);
+        now = T0.AddSeconds(16);
+        client.Check();
+
+        Assert.True(lossy.RepliesToAll);
+        Assert.Contains(said, l => l.StartsWith("The Event Server's answers to this client are not arriving"));
+        Assert.True(client.ServerAnswering);
+        Assert.Null(client.Current.Notice);
+    }
+
+    [Fact]
+    public void A_server_that_is_only_restarting_does_not_make_the_client_ask_for_answers_to_everyone()
+    {
+        DateTimeOffset now = T0;
+        var bus = new Bus();
+        using var demo = new DemoSiteFeed(() => T0);
+        demo.Start();
+        using var server = new SiteLinkServer(demo, demo, bus.Server);
+        server.Start();
+        var lossy = new Lossy(bus.AddClient());
+        using var client = new RemoteSiteFeed(lossy, "operator", clock: () => now);
+        client.Start(false);
+
+        // Nothing at all comes from the server for a minute, then it answers again.
+        bus.Down = true;
+        for (int second = 5; second <= 60; second += 5)
+        {
+            now = T0.AddSeconds(second);
+            client.Check();
+        }
+
+        Assert.Equal(RemoteSiteFeed.StoppedAnsweringNotice, client.Current.Notice);
+        bus.Down = false;
+        now = T0.AddSeconds(65);
+        client.Check();
+
+        Assert.False(lossy.RepliesToAll);
+        Assert.True(client.ServerAnswering);
+    }
+
+    private static long VersionOf(RemoteSiteFeed client) =>
+        (long)typeof(RemoteSiteFeed).GetField("_version", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(client)!;
+
+    /// <summary>
+    /// A client's channel on an XProtect message bus that loses the server's answers to this client (answers carry the
+    /// time they were asked) until it asks for its answers to be sent to everyone; messages to everyone get through.
+    /// </summary>
+    private sealed class Lossy : IRepliesToAllChannel
+    {
+        private readonly Bus.End _inner;
+
+        public Lossy(Bus.End inner)
+        {
+            _inner = inner;
+            _inner.Received += (s, message) =>
+            {
+                if (DropAnswers && !RepliesToAll && message.Id == LinkIds.Snapshot && LinkJson.ReadSnapshot(message.Text).AskedAt != null) return;
+                Received?.Invoke(this, message);
+            };
+        }
+
+        public event EventHandler<LinkMessage>? Received;
+
+        public bool DropAnswers { get; set; }
+
+        public bool RepliesToAll { get; set; }
+
+        public void Send(string id, string text, object? to = null) => _inner.Send(id, text, to);
+    }
+
     private sealed class Bus
     {
         private readonly List<End> _clients = new();

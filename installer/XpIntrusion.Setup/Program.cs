@@ -86,7 +86,7 @@ namespace XpIntrusion.Setup
                 else
                 {
                     log = new SetupLog(options.LogFile, WindowsMachine.UsualLog);
-                    windows = new WindowsMachine(payload, log);
+                    windows = new WindowsMachine(payload, log) { ManagementServer = options.ManagementServer };
                     machine = windows;
                 }
 

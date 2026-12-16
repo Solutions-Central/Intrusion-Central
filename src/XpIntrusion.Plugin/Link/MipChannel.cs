@@ -14,9 +14,19 @@ namespace XpIntrusion.Plugin.Link
     /// Client signs out and in again without restarting when it reloads (saving a renamed item does it),
     /// and the connection it then makes is a new object. <see cref="Restore"/> follows it.
     /// </summary>
-    internal sealed class MipChannel : IRestorableChannel, IDisposable
+    internal sealed class MipChannel : IRestorableChannel, IRepliesToAllChannel, IDisposable
     {
+        /// <summary>A request whose answers are to go to everyone, marked for the client that sent it (its id follows).</summary>
+        private const string AnswerAllMark = "xpintrusion-answer-all:";
+
+        /// <summary>An answer sent to everyone for one client only (its id follows). Every other client leaves it.</summary>
+        private const string AnswerForMark = "xpintrusion-answer-for:";
+
+        /// <summary>This program's own mark, for answers sent to everyone.</summary>
+        private readonly string _me = Guid.NewGuid().ToString("N");
+
         private readonly string[] _listenFor;
+        private volatile bool _repliesToAll;
         private readonly List<object> _filters = new List<object>();
         private readonly object _gate = new object();
         private MessageCommunication? _messages;
@@ -71,12 +81,35 @@ namespace XpIntrusion.Plugin.Link
             }
         }
 
+        /// <summary>
+        /// On a client: its requests ask for their answers to be sent to everyone, marked for it, because answers by
+        /// address are not arriving (see <see cref="IRepliesToAllChannel"/>).
+        /// </summary>
+        public bool RepliesToAll
+        {
+            get => _repliesToAll;
+            set => _repliesToAll = value;
+        }
+
         public void Send(string id, string text, object? to = null)
         {
             MessageCommunication messages = _messages ?? throw new InvalidOperationException("The XProtect message bus is not available.");
+            var message = new Message(id, Wire.Pack(text));
+            FQID? destination = to as FQID;
+            if (to is AnswerToAll tagged)
+            {
+                // The client asked for it: to everyone, marked for that client.
+                message.Reason = AnswerForMark + tagged.Client;
+                destination = null;
+            }
+            else if (destination == null && _repliesToAll)
+            {
+                message.Reason = AnswerAllMark + _me;
+            }
+
             try
             {
-                messages.TransmitMessage(new Message(id, Wire.Pack(text)), to as FQID, null, null);
+                messages.TransmitMessage(message, destination, null, null);
             }
             catch (Exception ex) when (IsRefusal(ex))
             {
@@ -145,8 +178,15 @@ namespace XpIntrusion.Plugin.Link
         {
             try
             {
-                // Answers go back to the endpoint the message came from, which is not always the sender's own id.
-                FQID? from = message.ExternalMessageSourceEndPoint ?? sender;
+                // An answer sent to everyone for another client is that client's alone.
+                string reason = message.Reason ?? string.Empty;
+                if (reason.StartsWith(AnswerForMark, StringComparison.Ordinal) && reason.Substring(AnswerForMark.Length) != _me) return null;
+
+                // Answers go back to the endpoint the message came from, which is not always the sender's own id; or to
+                // everyone, marked, when the client asked for that.
+                object? from = reason.StartsWith(AnswerAllMark, StringComparison.Ordinal)
+                    ? new AnswerToAll(reason.Substring(AnswerAllMark.Length))
+                    : (object?)(message.ExternalMessageSourceEndPoint ?? sender);
                 Received?.Invoke(this, new LinkMessage(message.MessageId, Wire.Unpack(message.Data), from));
             }
             catch (Exception ex)
@@ -156,5 +196,16 @@ namespace XpIntrusion.Plugin.Link
 
             return null;
         }
+    }
+
+    /// <summary>Where to send an answer for a client that asked for its answers to go to everyone, marked for it.</summary>
+    internal sealed class AnswerToAll
+    {
+        public AnswerToAll(string client)
+        {
+            Client = client;
+        }
+
+        public string Client { get; }
     }
 }

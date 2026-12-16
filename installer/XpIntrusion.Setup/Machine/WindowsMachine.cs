@@ -34,6 +34,8 @@ namespace XpIntrusion.Setup
         private readonly string _pluginFolder;
         private readonly string _dataFolder;
         private readonly string _setupFolder;
+        private readonly string? _httpdocs;
+        private IReadOnlyCollection<Guid> _keptDefinitions = new List<Guid>();
 
         public WindowsMachine(IPayload payload, SetupLog log)
         {
@@ -50,7 +52,11 @@ namespace XpIntrusion.Setup
             _pluginFolder = Path.Combine(_milestone, "MIPPlugins", "XpIntrusion");
             _dataFolder = DataFolderPath;
             _setupFolder = Path.Combine(programFiles, SetupText.Product);
+            _httpdocs = Httpdocs();
         }
+
+        /// <summary>Where the Management Server is when it is not on this computer, for removing the recording rules.</summary>
+        public string? ManagementServer { get; set; }
 
         /// <summary>Where the Event Server keeps the plugin's data: the history, the incidents, its logs and the key for the passcodes.</summary>
         public static string DataFolderPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "XpIntrusion");
@@ -89,8 +95,12 @@ namespace XpIntrusion.Setup
             bool data = Directory.Exists(_dataFolder) && Directory.GetFiles(_dataFolder, "*", SearchOption.AllDirectories)
                 .Any(f => !string.Equals(Path.GetFileName(f), "Setup.log", StringComparison.OrdinalIgnoreCase));
 
+            // The alarm definitions the plugin made are listed in its data, which may be removed before they are.
+            _keptDefinitions = KeptDefinitions();
+
             return new MachineState(parts, AssemblyVersion(Path.Combine(_pluginFolder, "XpIntrusion.Plugin.dll")), PluginFiles.Present(_pluginFolder).Count > 0,
-                listed, data, IsAdministrator(), true, _pluginFolder, _dataFolder, AlarmToolsVersion());
+                listed, data, IsAdministrator(), true, _pluginFolder, _dataFolder, AlarmToolsVersion(),
+                DownloadPages.Present(_httpdocs), DownloadPages.Registered(_httpdocs));
         }
 
         public IReadOnlyList<XProtectPart> OpenClients()
@@ -296,6 +306,124 @@ namespace XpIntrusion.Setup
             }
         }
 
+        public string? PublishOnDownloadPages()
+        {
+            if (_httpdocs == null) return "The Management Server's download pages are not on this computer.";
+            return DownloadPages.Publish(_httpdocs, Assembly.GetExecutingAssembly().Location, SetupText.PluginVersion(_payload.Info.Version), _log.Write);
+        }
+
+        public string? RemoveFromDownloadPages() =>
+            _httpdocs == null ? "The Management Server's download pages are not on this computer." : DownloadPages.Remove(_httpdocs, _log.Write);
+
+        public string? UninstallAlarmTools()
+        {
+            string? product = AlarmToolsProduct();
+            if (product == null) return null;
+            string log = Path.Combine(Path.GetDirectoryName(_log.Path) ?? Path.GetTempPath(), "AlarmTools-Remove.log");
+            try
+            {
+                var start = new ProcessStartInfo("msiexec.exe", "/x " + product + " /qn /norestart /l*v \"" + log + "\"") { UseShellExecute = false, CreateNoWindow = true };
+                using (Process? msiexec = Process.Start(start))
+                {
+                    if (msiexec == null) return "Alarm Tools for XProtect could not be removed: Windows Installer did not start.";
+                    if (!msiexec.WaitForExit((int)TimeSpan.FromMinutes(10).TotalMilliseconds)) return "Alarm Tools for XProtect was still being removed after ten minutes. Windows Installer's log: " + log;
+                    _log.Write("Alarm Tools for XProtect: Windows Installer ended with " + msiexec.ExitCode + " removing it. Its log: " + log);
+
+                    // 1605: it is not installed (any more).
+                    if (msiexec.ExitCode == 0 || msiexec.ExitCode == 3010 || msiexec.ExitCode == 1641 || msiexec.ExitCode == 1605) return null;
+                    return "Alarm Tools for XProtect could not be removed (Windows Installer error " + msiexec.ExitCode + "). Remove it from Windows' installed apps. Its log: " + log;
+                }
+            }
+            catch (Exception ex) when (ex is Win32Exception || ex is InvalidOperationException)
+            {
+                return "Alarm Tools for XProtect could not be removed: " + Reason(ex);
+            }
+        }
+
+        public CleanupOutcome RemovePanels() => Cleanup(false)?.RemovePanels() ?? NoServer();
+
+        public CleanupOutcome RemoveSettings() => Cleanup(false)?.RemoveSettings(_keptDefinitions) ?? NoServer();
+
+        public CleanupOutcome FindInXProtect(bool panels, bool settings)
+        {
+            XProtectCleanup? look = Cleanup(true);
+            if (look == null) return NoServer();
+            var found = new List<string>();
+            var problems = new List<string>();
+            foreach (CleanupOutcome? outcome in new[] { panels ? look.RemovePanels() : null, settings ? look.RemoveSettings(_keptDefinitions) : null })
+            {
+                if (outcome == null) continue;
+                found.AddRange(outcome.Done);
+                if (outcome.Problem != null) problems.Add(outcome.Problem);
+            }
+
+            return new CleanupOutcome(found, problems.Count == 0 ? null : string.Join(" ", problems));
+        }
+
+        /// <param name="look">Only find what would be removed.</param>
+        private XProtectCleanup? Cleanup(bool look)
+        {
+            string? server = ServerFolder();
+            return server == null ? null : new XProtectCleanup(server, ManagementServer, _log.Write) { LookOnly = look };
+        }
+
+        private static CleanupOutcome NoServer() => new CleanupOutcome(new List<string>(), "There is no Event Server on this computer to remove it through.");
+
+        /// <summary>The ids of the alarm definitions the plugin listed as its own; none when it has no list.</summary>
+        private IReadOnlyCollection<Guid> KeptDefinitions()
+        {
+            var ids = new List<Guid>();
+            try
+            {
+                string file = Path.Combine(_dataFolder, "alarm-definitions.txt");
+                if (!File.Exists(file)) return ids;
+                foreach (string line in File.ReadAllLines(file))
+                {
+                    // "<panel> <category> <definition id>", and comment lines starting with #.
+                    string[] words = line.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                    if (words.Length >= 3 && !words[0].StartsWith("#", StringComparison.Ordinal) && Guid.TryParse(words[2], out Guid id)) ids.Add(id);
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                _log.Write("The plugin's list of its alarm definitions could not be read: " + ex.Message);
+            }
+
+            return ids;
+        }
+
+        /// <summary>Windows Installer's product code of Alarm Tools for XProtect, from its entry among the installed apps. Null when it is not there.</summary>
+        private static string? AlarmToolsProduct()
+        {
+            try
+            {
+                using (RegistryKey machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+                using (RegistryKey? apps = machine.OpenSubKey(UninstallKeys))
+                {
+                    foreach (string name in apps?.GetSubKeyNames() ?? new string[0])
+                    {
+                        using (RegistryKey? app = apps!.OpenSubKey(name))
+                        {
+                            if (!string.Equals(app?.GetValue("DisplayName") as string, AlarmToolsName, StringComparison.OrdinalIgnoreCase)) continue;
+                            if (Guid.TryParse(name, out Guid code)) return code.ToString("B").ToUpperInvariant();
+                        }
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is System.Security.SecurityException || ex is UnauthorizedAccessException || ex is IOException)
+            {
+            }
+
+            return null;
+        }
+
+        /// <summary>The Management Server's download pages (its Download Manager's IIS\Httpdocs), when the Management Server is on this computer.</summary>
+        private static string? Httpdocs()
+        {
+            string? server = ServiceFolder("Milestone XProtect Management Server");
+            return server == null ? null : Path.Combine(server, "IIS", "Httpdocs");
+        }
+
         public PluginLoad PluginLoadedSince(DateTime since)
         {
             try
@@ -369,12 +497,15 @@ namespace XpIntrusion.Setup
         }
 
         /// <summary>The folder the Event Server's service runs from, read from where Windows keeps it. Null when there is no such service.</summary>
-        private static string? ServerFolder()
+        private static string? ServerFolder() => ServiceFolder(Service);
+
+        /// <summary>The folder a service runs from, read from where Windows keeps it. Null when there is no such service.</summary>
+        private static string? ServiceFolder(string service)
         {
             try
             {
                 using (RegistryKey machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
-                using (RegistryKey? key = machine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\" + Service))
+                using (RegistryKey? key = machine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\" + service))
                 {
                     string? image = key?.GetValue("ImagePath") as string;
                     if (string.IsNullOrWhiteSpace(image)) return null;

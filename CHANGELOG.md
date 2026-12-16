@@ -13,4 +13,7 @@ First version of Intrusion Central.
 - Management Client: Intrusion Events (Point Events for motion detectors, Recording Rules per event type) and
   Intrusion role permissions.
 - Setup that installs, upgrades, repairs and uninstalls on every XProtect machine and carries Alarm Tools for
-  XProtect 1.2.0.
+  XProtect 1.2.1. On the Management Server's computer it puts itself on the Smart Client and administrator download
+  pages; uninstalling can also remove its alarm definitions and recording rules, the panels, and Alarm Tools.
+- The Intrusion tab keeps its link to the Event Server when XProtect stops delivering the Event Server's answers to
+  one client (it asks for them to be sent to every client, marked for it).

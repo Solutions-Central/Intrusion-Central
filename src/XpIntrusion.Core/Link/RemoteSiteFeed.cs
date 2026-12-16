@@ -39,6 +39,11 @@ namespace XpIntrusion.Core.Link
         private long _version;
         private DateTimeOffset _startedAt;
         private DateTimeOffset? _lastHeard;
+
+        // The last answer to one of this client's questions, and the last message the server sent everyone. Answers
+        // carry the time they were asked; what the server sends on its own does not.
+        private DateTimeOffset? _lastAnswer;
+        private DateTimeOffset? _lastPushed;
         private DateTimeOffset _lastAsked = DateTimeOffset.MinValue;
         private string _shown = string.Empty;
         private string _sendProblem = string.Empty;
@@ -152,6 +157,8 @@ namespace XpIntrusion.Core.Link
                 }
             }
 
+            AskForAnswersToAllWhenNeeded();
+
             bool ask;
             long have;
             lock (_gate)
@@ -194,6 +201,31 @@ namespace XpIntrusion.Core.Link
             }
 
             Publish();
+        }
+
+        /// <summary>
+        /// When the server is plainly there (it keeps sending everyone its changes) but no answer to this client's own
+        /// questions has come for three asking intervals, while the questions go out without trouble, its answers by
+        /// address are being lost on XProtect's message bus. From then on this client asks for its answers to be sent to
+        /// everyone, marked for it. Never on a healthy system, and not while a server is merely restarting (it sends
+        /// nothing then). It stays that way for as long as this client runs.
+        /// </summary>
+        private void AskForAnswersToAllWhenNeeded()
+        {
+            if (!(_channel is IRepliesToAllChannel all) || all.RepliesToAll) return;
+            lock (_gate)
+            {
+                DateTimeOffset now = _clock();
+                DateTimeOffset since = _lastAnswer ?? _startedAt;
+                bool unanswered = now - since > TimeSpan.FromTicks(_askEvery.Ticks * 3) && _lastAsked > since;
+                bool serverThere = _lastPushed != null && _lastPushed.Value > since;
+                if (!unanswered || !serverThere || _sendProblem.Length > 0) return;
+                _lastAsked = DateTimeOffset.MinValue;
+            }
+
+            all.RepliesToAll = true;
+            Log?.Invoke("The Event Server's answers to this client are not arriving, though its updates to everyone are. "
+                + "Asking it to send its answers to everyone, marked for this client.");
         }
 
         /// <summary>The messages of an error and of what caused it, in one line of limited length.</summary>
@@ -264,6 +296,8 @@ namespace XpIntrusion.Core.Link
                     lock (_gate)
                     {
                         _lastHeard = _clock();
+                        if (answer.AskedAt != null) _lastAnswer = _lastHeard;
+                        else _lastPushed = _lastHeard;
                         if (answer.Snapshot != null)
                         {
                             _received = answer.Snapshot;
@@ -290,6 +324,7 @@ namespace XpIntrusion.Core.Link
                     lock (_gate)
                     {
                         _lastHeard = _clock();
+                        _lastPushed = _lastHeard;
                         if (_received != null && !_needWhole && change.Base == _version)
                         {
                             _received = change.ApplyTo(_received);

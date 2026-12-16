@@ -5,7 +5,7 @@ using XpIntrusion.Setup;
 namespace XpIntrusion.Core.Tests;
 
 /// <summary>The installer's deciding: what it does on a given computer, its command line, and a whole run against a made-up computer.</summary>
-public sealed class SetupTests : IDisposable
+public sealed partial class SetupTests : IDisposable
 {
     private static readonly Version R1 = new(26, 1);
     private static readonly PayloadInfo Mine = new(true, new Version(0, 2, 0), R1, 5);
@@ -426,13 +426,14 @@ public sealed class SetupTests : IDisposable
     public void Alarm_tools_needs_the_event_server_restart_and_is_left_out_without_it()
     {
         MachineState server = Machine(null, false, Part(XProtectPart.EventServer, running: true));
+        var safe = new PayloadInfo(true, new Version(0, 2, 0), R1, 5, SetupPlanner.AlarmToolsSafeOnEventServer);
 
-        SetupPlan allowed = Plan(server, new SetupOptions { Quiet = true, RestartEventServer = true }, WithAlarmTools);
+        SetupPlan allowed = Plan(server, new SetupOptions { Quiet = true, RestartEventServer = true }, safe);
         Assert.True(allowed.InstallAlarmTools);
         Assert.True(allowed.RestartRequired);
         Assert.True(allowed.WillRestart);
 
-        SetupPlan refused = Plan(server, new SetupOptions { Quiet = true, RestartEventServer = false }, WithAlarmTools);
+        SetupPlan refused = Plan(server, new SetupOptions { Quiet = true, RestartEventServer = false }, safe);
         Assert.True(refused.CanGoOn);
         Assert.False(refused.InstallAlarmTools);
         Assert.False(refused.WillRestart);
@@ -486,7 +487,7 @@ public sealed class SetupTests : IDisposable
     [Fact]
     public void An_event_server_stopped_on_purpose_is_stopped_again_after_alarm_tools()
     {
-        var payload = new FolderPayload(Staged(), new Version(0, 2, 0), R1, new Version(1, 1, 0));
+        var payload = new FolderPayload(Staged(), new Version(0, 2, 0), R1, SetupPlanner.AlarmToolsSafeOnEventServer);
         var machine = new TrialMachine(Path.Combine(_root, "computer"), TrialSpec.Parse("eventserver=26.1", out _)!, payload, _ => { });
         Assert.Contains(SetupPlanner.Plan(machine.Read(), payload.Info, new SetupOptions()).Steps, s => s.Contains("so it is stopped again afterwards"));
         var said = new List<string>();
@@ -499,9 +500,22 @@ public sealed class SetupTests : IDisposable
     }
 
     [Fact]
+    public void Alarm_tools_1_2_0_is_held_back_on_event_server_computers_and_still_goes_on_clients()
+    {
+        var old = new PayloadInfo(true, new Version(0, 2, 0), R1, 5, new Version(1, 2, 0));
+        SetupPlan server = Plan(Machine(null, false, Part(XProtectPart.EventServer, running: true)), new SetupOptions { RestartEventServer = true }, old);
+        Assert.False(server.InstallAlarmTools);
+        Assert.Contains(server.Afterwards, a => a.StartsWith("Alarm Tools for XProtect 1.2.0 is left off this computer because it runs the Event Server"));
+
+        Assert.True(Plan(Machine(null, false, Part(XProtectPart.SmartClient)), null, old).InstallAlarmTools);
+        Assert.True(Plan(Machine(null, false, Part(XProtectPart.EventServer, running: true)), new SetupOptions { RestartEventServer = true },
+            new PayloadInfo(true, new Version(0, 2, 0), R1, 5, SetupPlanner.AlarmToolsSafeOnEventServer)).InstallAlarmTools);
+    }
+
+    [Fact]
     public void A_restart_with_alarm_tools_still_sees_the_plugin_load()
     {
-        var payload = new FolderPayload(Staged(), new Version(0, 2, 0), R1, new Version(1, 1, 0));
+        var payload = new FolderPayload(Staged(), new Version(0, 2, 0), R1, SetupPlanner.AlarmToolsSafeOnEventServer);
         var machine = new TrialMachine(Path.Combine(_root, "computer"), TrialSpec.Parse("eventserver=26.1 running", out _)!, payload, _ => { });
         var said = new List<string>();
 

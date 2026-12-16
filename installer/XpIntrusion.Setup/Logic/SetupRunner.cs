@@ -60,6 +60,30 @@ namespace XpIntrusion.Setup
 
         void UnlistFromApps();
 
+        /// <summary>Puts this installer on the Management Server's download pages here, in place of an earlier version. Null when that worked; otherwise why not.</summary>
+        string? PublishOnDownloadPages();
+
+        /// <summary>Takes this installer off the Management Server's download pages here. Null when that worked; otherwise why not.</summary>
+        string? RemoveFromDownloadPages();
+
+        /// <summary>Removes Alarm Tools for XProtect with its own installer. Null when that worked; otherwise why not.</summary>
+        string? UninstallAlarmTools();
+
+        /// <summary>
+        /// Removes every Access Control integration of the plugin (the panels) through the Event Server here, which must
+        /// still have the plugin. Says what it removed; the problem is null when everything asked for went.
+        /// </summary>
+        CleanupOutcome RemovePanels();
+
+        /// <summary>
+        /// Removes the alarm definitions and the recording rules the plugin made, through the Event Server here and the
+        /// Management Server. Waits for an Event Server that has just been started to answer.
+        /// </summary>
+        CleanupOutcome RemoveSettings();
+
+        /// <summary>Only looks: what <see cref="RemovePanels"/> and <see cref="RemoveSettings"/> would remove, in plain words. Changes nothing.</summary>
+        CleanupOutcome FindInXProtect(bool panels, bool settings);
+
         /// <summary>Looks in the plugin's own Event Server log for what it wrote since the Event Server was started.</summary>
         PluginLoad PluginLoadedSince(DateTime since);
 
@@ -69,6 +93,22 @@ namespace XpIntrusion.Setup
         void Pause(TimeSpan time);
 
         string LogPath { get; }
+    }
+
+    /// <summary>What removing something from XProtect's configuration did.</summary>
+    public sealed class CleanupOutcome
+    {
+        public CleanupOutcome(IReadOnlyList<string> done, string? problem)
+        {
+            Done = done ?? new List<string>();
+            Problem = problem;
+        }
+
+        /// <summary>What was removed, in plain words.</summary>
+        public IReadOnlyList<string> Done { get; }
+
+        /// <summary>Null when everything asked for was removed; otherwise what is left and why.</summary>
+        public string? Problem { get; }
     }
 
     /// <summary>How a run ended.</summary>
@@ -100,6 +140,7 @@ namespace XpIntrusion.Setup
             Succeeded ? SetupText.Done(Action)
             : Code == SetupExitCode.EventServerNotStarted ? SetupText.Done(Action) + ", but the Event Server Did Not Start"
             : Code == SetupExitCode.AlarmToolsNotInstalled ? SetupText.Done(Action) + ", but Alarm Tools Was Not Installed"
+            : Code == SetupExitCode.XProtectNotCleanedUp ? SetupText.Done(Action) + ", but Not All of Its XProtect Configuration"
             : Code == SetupExitCode.Cancelled ? "Cancelled"
             : SetupText.NotDone(Action);
     }
@@ -163,6 +204,13 @@ namespace XpIntrusion.Setup
             {
                 Say("Dry run. This is what would be done:");
                 for (int i = 0; i < plan.Steps.Count; i++) Say((i + 1).ToString(CultureInfo.InvariantCulture) + ". " + plan.Steps[i]);
+                if (plan.RemovePanels || plan.RemoveSettings)
+                {
+                    CleanupOutcome found = _machine.FindInXProtect(plan.RemovePanels, plan.RemoveSettings);
+                    foreach (string line in found.Done) Say(line);
+                    if (found.Problem != null) Say(found.Problem);
+                }
+
                 foreach (string note in plan.Afterwards) Say(note);
                 return End(SetupExitCode.Done, "Nothing was changed.");
             }
@@ -180,6 +228,18 @@ namespace XpIntrusion.Setup
 
             SetupExitCode? waited = WaitForClients(plan, options);
             if (waited != null) return End(waited.Value);
+
+            // The panels go first, while the Event Server still has the plugin: an integration whose plugin is gone may
+            // not even be loaded by it. What is left over is said at the end; the plugin is removed either way.
+            var leftInXProtect = new List<string>();
+            if (plan.RemovePanels)
+            {
+                Say("Removing the panels from XProtect.");
+                CleanupOutcome panels = _machine.RemovePanels();
+                foreach (string line in panels.Done) Say(line);
+                if (panels.Done.Count > 0) changed = true;
+                if (panels.Problem != null) leftInXProtect.Add(panels.Problem);
+            }
 
             // From here on, whatever goes wrong is kept until an Event Server that was stopped has been started again.
             SetupExitCode? wrong = null;
@@ -219,6 +279,25 @@ namespace XpIntrusion.Setup
                         changed = true;
                     }
 
+                    if (plan.DownloadPages)
+                    {
+                        string? pages = _machine.RemoveFromDownloadPages();
+                        Say(pages ?? "Taken off the Management Server's download pages.");
+                        changed = true;
+                    }
+
+                    if (plan.RemoveAlarmTools)
+                    {
+                        // Its MSI stops and starts the Event Server itself, as when it was installed.
+                        bool wasStopped = !stopped && state.Part(XProtectPart.EventServer).Present && !state.Part(XProtectPart.EventServer).Running;
+                        Say("Removing Alarm Tools for XProtect.");
+                        if (stopped) startedEarly = _machine.Now;
+                        string? alarmTools = _machine.UninstallAlarmTools();
+                        Say(alarmTools ?? "Alarm Tools for XProtect was removed.");
+                        changed = true;
+                        if (wasStopped && _machine.Read().Part(XProtectPart.EventServer).Running) StopAgain();
+                    }
+
                     _machine.UnlistFromApps();
                     changed = true;
                 }
@@ -229,6 +308,13 @@ namespace XpIntrusion.Setup
                     changed = true;
                     if (outcome.Removed.Any(PluginFiles.IsNeverInstalled)) Say("Took out the file that made the Smart Client show made-up data.");
                     _machine.ListInApps();
+
+                    // The other computers get it from the Management Server's download pages. Not getting there is said, never a failure.
+                    if (plan.DownloadPages)
+                    {
+                        string? pages = _machine.PublishOnDownloadPages();
+                        Say(pages ?? "Put on the Management Server's download pages.");
+                    }
 
                     // The plugin is in. Alarm Tools going wrong does not undo it: it is said at the end instead.
                     if (plan.InstallAlarmTools)
@@ -278,7 +364,24 @@ namespace XpIntrusion.Setup
             }
 
             if (stopped && plan.Action != SetupAction.Uninstall) Say(Loaded(startedAt));
+
+            // The alarm definitions and the recording rules go once the Event Server runs without the plugin, which would
+            // otherwise put them back.
+            if (plan.RemoveSettings)
+            {
+                Say("Removing the plugin's alarm definitions and recording rules from XProtect.");
+                CleanupOutcome settings = _machine.RemoveSettings();
+                foreach (string line in settings.Done) Say(line);
+                if (settings.Problem != null) leftInXProtect.Add(settings.Problem);
+            }
+
             foreach (string note in plan.Afterwards) Say(note);
+            if (leftInXProtect.Count > 0)
+            {
+                foreach (string line in leftInXProtect) Say(line);
+                return End(SetupExitCode.XProtectNotCleanedUp);
+            }
+
             if (alarmToolsProblem != null)
             {
                 Say(alarmToolsProblem);

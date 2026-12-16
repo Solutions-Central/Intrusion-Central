@@ -35,7 +35,17 @@ namespace XpIntrusion.Setup
             _serverRunning = spec.Parts.Any(p => p.Part == XProtectPart.EventServer && p.Present && p.Running);
             _now = DateTime.Now;
             Directory.CreateDirectory(_root);
+            if (spec.ManagementServer && !DownloadPages.Present(Httpdocs)) SampleDownloadPages.Write(Httpdocs);
         }
+
+        /// <summary>Stands for the Management Server's download pages (its IIS\Httpdocs).</summary>
+        public string Httpdocs => Path.Combine(_root, "httpdocs");
+
+        /// <summary>Stands for this installer's own file, which the download pages offer.</summary>
+        public string InstallerFile => Path.Combine(_root, "IntrusionCentral-Setup.exe");
+
+        /// <summary>What was removed from XProtect's configuration, one line each.</summary>
+        public string XProtectRemovals => Path.Combine(_root, "xprotect-removed.txt");
 
         public string PluginFolder => Path.Combine(_root, "Milestone", "MIPPlugins", "XpIntrusion");
 
@@ -64,7 +74,8 @@ namespace XpIntrusion.Setup
             bool data = Directory.Exists(DataFolder) && Directory.GetFiles(DataFolder, "*", SearchOption.AllDirectories).Length > 0;
             Version? alarmTools = File.Exists(AlarmToolsEntry) && Version.TryParse(File.ReadAllText(AlarmToolsEntry).Trim(), out Version? found) ? found : null;
             return new MachineState(parts, InstalledVersion(PluginFolder), PluginFiles.Present(PluginFolder).Count > 0, File.Exists(AppsEntry), data,
-                isAdministrator: false, administratorNeeded: false, PluginFolder, DataFolder, alarmTools);
+                isAdministrator: false, administratorNeeded: false, PluginFolder, DataFolder, alarmTools,
+                DownloadPages.Present(Httpdocs), DownloadPages.Registered(Httpdocs));
         }
 
         /// <summary>A client that is merely "open" is closed by its user after it has been looked at twice; one that "stays-open" never is.</summary>
@@ -128,6 +139,36 @@ namespace XpIntrusion.Setup
         public void UnlistFromApps()
         {
             if (File.Exists(AppsEntry)) File.Delete(AppsEntry);
+        }
+
+        public string? PublishOnDownloadPages()
+        {
+            if (!File.Exists(InstallerFile)) File.WriteAllText(InstallerFile, SetupText.Product + " " + SetupText.PluginVersion(_payload.Info.Version));
+            return DownloadPages.Publish(Httpdocs, InstallerFile, SetupText.PluginVersion(_payload.Info.Version));
+        }
+
+        public string? RemoveFromDownloadPages() => DownloadPages.Remove(Httpdocs);
+
+        /// <summary>Like its MSI: takes the entry away, and starts an Event Server on the computer.</summary>
+        public string? UninstallAlarmTools()
+        {
+            if (File.Exists(AlarmToolsEntry)) File.Delete(AlarmToolsEntry);
+            if (_spec.Parts.Any(p => p.Part == XProtectPart.EventServer && p.Present)) _serverRunning = true;
+            return null;
+        }
+
+        public CleanupOutcome FindInXProtect(bool panels, bool settings) =>
+            new CleanupOutcome(new[] { panels ? "Would remove the panels." : null, settings ? "Would remove the alarm definitions and recording rules." : null }.OfType<string>().ToList(), null);
+
+        public CleanupOutcome RemovePanels() => Removed("panels", _serverRunning, "Removed the panels' Access Control integrations.");
+
+        public CleanupOutcome RemoveSettings() => Removed("settings", _serverRunning, "Removed the plugin's alarm definitions and recording rules.");
+
+        private CleanupOutcome Removed(string what, bool possible, string said)
+        {
+            if (!possible) return new CleanupOutcome(Array.Empty<string>(), "The Event Server was not running, so the " + what + " were not removed.");
+            File.AppendAllText(XProtectRemovals, what + Environment.NewLine);
+            return new CleanupOutcome(new[] { said }, null);
         }
 
         public PluginLoad PluginLoadedSince(DateTime since) =>

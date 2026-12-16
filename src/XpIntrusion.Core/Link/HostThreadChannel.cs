@@ -15,7 +15,7 @@ namespace XpIntrusion.Core.Link
     /// other, and the Management Client never answered again. On the window's own thread the lookup runs at once,
     /// and the rebuild cannot start while a message is being sent, so neither can wait for the other.
     /// </summary>
-    public sealed class HostThreadChannel : IRestorableChannel, IDisposable
+    public sealed class HostThreadChannel : IRestorableChannel, IRepliesToAllChannel, IDisposable
     {
         private readonly IMessageChannel _inner;
         private readonly Action<Action> _post;
@@ -72,6 +72,16 @@ namespace XpIntrusion.Core.Link
         /// Queues one look at whether the connection was replaced (never more than one waiting). Returns true when
         /// an earlier look found it had moved, so the link asks for everything again.
         /// </summary>
+        /// <summary>Passed on to the channel underneath, when it can.</summary>
+        public bool RepliesToAll
+        {
+            get => _inner is IRepliesToAllChannel all && all.RepliesToAll;
+            set
+            {
+                if (_inner is IRepliesToAllChannel all) all.RepliesToAll = value;
+            }
+        }
+
         public bool Restore()
         {
             bool moved = Interlocked.Exchange(ref _moved, 0) == 1;

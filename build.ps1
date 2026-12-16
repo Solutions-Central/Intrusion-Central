@@ -6,7 +6,7 @@
 #         .\build.ps1 -Installer (also builds artifacts\installer\IntrusionCentral-Setup-<version>.exe: one file, with the
 #                                 staged plugin inside it, and Alarm Tools for XProtect's MSI, which it installs too)
 #         .\build.ps1 -Installer -AlarmToolsVersion 1.1.0   (which released Alarm Tools to carry; -AlarmToolsVersion none: none)
-param([switch]$Preview, [switch]$Demo, [switch]$Installer, [string]$AlarmToolsVersion = '1.2.0')
+param([switch]$Preview, [switch]$Demo, [switch]$Installer, [string]$AlarmToolsVersion = '1.2.1')
 
 $ErrorActionPreference = 'Stop'
 $repo = $PSScriptRoot

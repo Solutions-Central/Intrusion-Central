@@ -20,6 +20,10 @@
   <ItemGroup>
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.ServiceProcess" />
+    <!-- For removing what the plugin added to XProtect: the Event Server's services (through its own client library,
+         loaded from its folder at run time, never shipped) and the Management Server's REST API. -->
+    <Reference Include="System.ServiceModel" />
+    <Reference Include="System.Web.Extensions" />
     <EmbeddedResource Include="Setup.ico" LogicalName="Setup.ico" />
     <EmbeddedResource Include="$(PayloadZip)" LogicalName="payload.zip" Condition="'$(PayloadZip)' != '' And Exists('$(PayloadZip)')" />
     <!-- Alarm Tools for XProtect's own MSI, a released version, which build.ps1 -Installer fetches; installed after the plugin. -->

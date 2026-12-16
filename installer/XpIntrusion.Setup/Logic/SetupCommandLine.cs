@@ -19,6 +19,12 @@ namespace XpIntrusion.Setup
             "                                     to be closed. They are never closed by the installer.\r\n" +
             "  /remove-data                       With /uninstall: also remove the history, the incidents and the key the\r\n" +
             "                                     panel passcodes are encrypted with.\r\n" +
+            "  /remove-settings                   With /uninstall on the Event Server: also remove the alarm definitions and the\r\n" +
+            "                                     recording rules the plugin made in XProtect.\r\n" +
+            "  /remove-panels                     With /uninstall on the Event Server: also remove the panels, every Access Control\r\n" +
+            "                                     integration of the plugin, from XProtect. This cannot be undone.\r\n" +
+            "  /remove-alarm-tools                With /uninstall: also remove Alarm Tools for XProtect.\r\n" +
+            "  /management-server <address>      Where the Management Server is, when it is not on this computer (for /remove-settings).\r\n" +
             "  /allow-older                       Put this version on even though a newer one is installed.\r\n" +
             "  /log <file>                        Write the log here instead of to ProgramData\\XpIntrusion\\logs\\Setup.log.\r\n" +
             "  /?                                 Show this.\r\n" +
@@ -30,7 +36,8 @@ namespace XpIntrusion.Setup
             "\r\n" +
             "Exit codes: 0 done, 1 failed, 2 command line not understood, 3 an administrator is needed, 4 XProtect not found,\r\n" +
             "5 XProtect too old, 6 files in use, 7 the Event Server may not be restarted, 8 a newer version is installed,\r\n" +
-            "9 no plugin in this installer, 10 cancelled, 11 done but the Event Server did not start again.";
+            "9 no plugin in this installer, 10 cancelled, 11 done but the Event Server did not start again,\r\n" +
+            "12 installed but Alarm Tools was not, 13 removed but some of what it added to XProtect is still there.";
 
         /// <summary>The options asked for, or null with what was wrong in <paramref name="problem"/>.</summary>
         public static SetupOptions? Parse(IReadOnlyList<string> args, out string problem)
@@ -86,6 +93,18 @@ namespace XpIntrusion.Setup
                     case "remove-data":
                         options.RemoveData = true;
                         break;
+                    case "remove-settings":
+                        options.RemoveSettings = true;
+                        break;
+                    case "remove-panels":
+                        options.RemovePanels = true;
+                        break;
+                    case "remove-alarm-tools":
+                        options.RemoveAlarmTools = true;
+                        break;
+                    case "management-server":
+                        if ((options.ManagementServer = Value()) == null) return Missing("/management-server", "the Management Server's address", out problem);
+                        break;
                     case "allow-older":
                         options.AllowOlder = true;
                         break;
@@ -126,9 +145,19 @@ namespace XpIntrusion.Setup
                 return null;
             }
 
-            if (options.RemoveData && options.Mode != SetupMode.Uninstall)
+            foreach ((bool given, string name) in new[] { (options.RemoveData, "/remove-data"), (options.RemoveSettings, "/remove-settings"),
+                (options.RemovePanels, "/remove-panels"), (options.RemoveAlarmTools, "/remove-alarm-tools") })
             {
-                problem = "/remove-data only goes with /uninstall.";
+                if (given && options.Mode != SetupMode.Uninstall)
+                {
+                    problem = name + " only goes with /uninstall.";
+                    return null;
+                }
+            }
+
+            if (options.ManagementServer != null && !options.RemoveSettings)
+            {
+                problem = "/management-server only goes with /remove-settings.";
                 return null;
             }
 
@@ -161,6 +190,10 @@ namespace XpIntrusion.Setup
             if (options.RestartEventServer == false) parts.Add("/no-restart");
             if (options.WaitSeconds > 0) parts.Add("/wait " + options.WaitSeconds.ToString(CultureInfo.InvariantCulture));
             if (options.RemoveData) parts.Add("/remove-data");
+            if (options.RemoveSettings) parts.Add("/remove-settings");
+            if (options.RemovePanels) parts.Add("/remove-panels");
+            if (options.RemoveAlarmTools) parts.Add("/remove-alarm-tools");
+            if (options.ManagementServer != null) parts.Add("/management-server " + Quote(options.ManagementServer));
             if (options.AllowOlder) parts.Add("/allow-older");
             if (options.LogFile != null) parts.Add("/log " + Quote(options.LogFile));
             if (options.TrialFolder != null) parts.Add("/trial " + Quote(options.TrialFolder));

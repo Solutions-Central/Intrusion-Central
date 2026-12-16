@@ -47,6 +47,9 @@ namespace XpIntrusion.Setup
 
         /// <summary>The plugin was installed, but Alarm Tools for XProtect, which the installer carries, was not. The log says why.</summary>
         AlarmToolsNotInstalled = 12,
+
+        /// <summary>The plugin was removed, but some of what it added to XProtect's configuration, which was asked to go too, is still there. The log says what.</summary>
+        XProtectNotCleanedUp = 13,
     }
 
     public enum SetupMode
@@ -106,9 +109,12 @@ namespace XpIntrusion.Setup
     public sealed class MachineState
     {
         public MachineState(IReadOnlyList<PartState> parts, Version? installed, bool pluginFilesPresent, bool listedInApps, bool dataPresent,
-            bool isAdministrator, bool administratorNeeded, string pluginFolder, string dataFolder, Version? alarmToolsInstalled = null)
+            bool isAdministrator, bool administratorNeeded, string pluginFolder, string dataFolder, Version? alarmToolsInstalled = null,
+            bool downloadPages = false, bool onDownloadPages = false)
         {
             AlarmToolsInstalled = alarmToolsInstalled;
+            DownloadPages = downloadPages;
+            OnDownloadPages = onDownloadPages;
             Parts = parts ?? throw new ArgumentNullException(nameof(parts));
             Installed = installed;
             PluginFilesPresent = pluginFilesPresent;
@@ -145,6 +151,12 @@ namespace XpIntrusion.Setup
 
         /// <summary>The version of Alarm Tools for XProtect installed here, or null when it is not.</summary>
         public Version? AlarmToolsInstalled { get; }
+
+        /// <summary>The XProtect Management Server's download pages are on this computer (its Download Manager's IIS\Httpdocs).</summary>
+        public bool DownloadPages { get; }
+
+        /// <summary>This installer is offered on those download pages now.</summary>
+        public bool OnDownloadPages { get; }
 
         public PartState Part(XProtectPart part) => Parts.FirstOrDefault(p => p.Part == part) ?? new PartState(part, false, null, false);
 
@@ -200,6 +212,18 @@ namespace XpIntrusion.Setup
         /// <summary>With uninstall: also remove the history, the incidents and the key for the passcodes.</summary>
         public bool RemoveData { get; set; }
 
+        /// <summary>With uninstall on the Event Server: also remove the alarm definitions and recording rules the plugin made in XProtect.</summary>
+        public bool RemoveSettings { get; set; }
+
+        /// <summary>With uninstall on the Event Server: also remove the panels, that is every Access Control integration of the plugin.</summary>
+        public bool RemovePanels { get; set; }
+
+        /// <summary>With uninstall: also remove Alarm Tools for XProtect.</summary>
+        public bool RemoveAlarmTools { get; set; }
+
+        /// <summary>The Management Server's address, where it is not on this computer. Only needed to remove the recording rules.</summary>
+        public string? ManagementServer { get; set; }
+
         /// <summary>Put this version on even though a newer one is there.</summary>
         public bool AllowOlder { get; set; }
 
@@ -241,9 +265,13 @@ namespace XpIntrusion.Setup
     {
         public SetupPlan(SetupAction action, IReadOnlyList<SetupRefusal> refusals, IReadOnlyList<XProtectPart> clientsToClose, bool eventServerRunning,
             bool restartRequired, bool willRestart, bool askAboutRestart, bool removeData, IReadOnlyList<string> steps, IReadOnlyList<string> afterwards,
-            bool installAlarmTools = false)
+            bool installAlarmTools = false, bool downloadPages = false, bool removeSettings = false, bool removePanels = false, bool removeAlarmTools = false)
         {
             InstallAlarmTools = installAlarmTools;
+            DownloadPages = downloadPages;
+            RemoveSettings = removeSettings;
+            RemovePanels = removePanels;
+            RemoveAlarmTools = removeAlarmTools;
             Action = action;
             Refusals = refusals;
             ClientsToClose = clientsToClose;
@@ -286,6 +314,18 @@ namespace XpIntrusion.Setup
         /// <summary>The Alarm Tools for XProtect the installer carries is installed after the plugin's files.</summary>
         public bool InstallAlarmTools { get; }
 
+        /// <summary>The installer is put on (installing) or taken off (removing) the Management Server's download pages on this computer.</summary>
+        public bool DownloadPages { get; }
+
+        /// <summary>The plugin's alarm definitions and recording rules are removed from XProtect, once the Event Server runs without the plugin.</summary>
+        public bool RemoveSettings { get; }
+
+        /// <summary>The panels' Access Control integrations are removed from XProtect, first, while the Event Server still has the plugin.</summary>
+        public bool RemovePanels { get; }
+
+        /// <summary>Alarm Tools for XProtect is removed too.</summary>
+        public bool RemoveAlarmTools { get; }
+
         public bool CanGoOn => Refusals.Count == 0;
     }
 
@@ -296,7 +336,7 @@ namespace XpIntrusion.Setup
 
         public const string Publisher = "Solutions Central";
 
-        public const string ShortName = "Intrusion";
+        public const string ShortName = "Intrusion Central";
 
         public static string Name(XProtectPart part) =>
             part == XProtectPart.EventServer ? "Event Server" : part == XProtectPart.ManagementClient ? "Management Client" : "Smart Client";
@@ -376,6 +416,8 @@ namespace XpIntrusion.Setup
                 case SetupExitCode.NoPlugin: return "This installer has no plugin in it.";
                 case SetupExitCode.Cancelled: return "Cancelled.";
                 case SetupExitCode.EventServerNotStarted: return "The Event Server did not start again.";
+                case SetupExitCode.AlarmToolsNotInstalled: return "Alarm Tools for XProtect was not installed.";
+                case SetupExitCode.XProtectNotCleanedUp: return "Some of what it added to XProtect is still there.";
                 default: return "It failed.";
             }
         }

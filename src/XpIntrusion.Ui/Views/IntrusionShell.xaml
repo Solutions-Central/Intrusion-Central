@@ -19,21 +19,12 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Header: name, notice, shared status and the single red pill when something is in alarm on the first
-             line; the section links on their own line below, wrapping when the window is narrow, so nothing is
-             ever drawn over anything else whatever the Smart Client's width or display scaling. -->
-        <Grid Margin="32,14,32,8" Visibility="{Binding ShowsHeader, Converter={StaticResource Show}}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <Button Style="{StaticResource LinkButton}" Command="{Binding ShowWorkspace}" VerticalAlignment="Center"
+        <!-- Header, one line, as the UniFi tab has it: the name and its notice on the left; the section links and the
+             single red pill when something is in alarm on the right. Laid out in order of importance: the name, then
+             the red pill, then the section links take their room first, and the shared status (when shown) and the
+             notice make do with what is left, trimmed, so the pill is never pushed out of sight however narrow. -->
+        <DockPanel Margin="32,14,32,10" LastChildFill="True" Visibility="{Binding ShowsHeader, Converter={StaticResource Show}}">
+            <Button DockPanel.Dock="Left" Style="{StaticResource LinkButton}" Command="{Binding ShowWorkspace}" VerticalAlignment="Center"
                     AutomationProperties.Name="Intrusion Workspace" Cursor="Hand">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
@@ -41,10 +32,22 @@
                     </ControlTemplate>
                 </Button.Template>
             </Button>
-            <TextBlock Grid.Column="1" Margin="20,0,0,0" VerticalAlignment="Center" FontSize="14" Foreground="{StaticResource TextTertiary}"
-                       Text="{Binding NoticeText}" ToolTip="{Binding NoticeText}" TextTrimming="CharacterEllipsis"
-                       Visibility="{Binding HasNotice, Converter={StaticResource Show}}" />
-            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+            <Button DockPanel.Dock="Right" Margin="22,0,0,0" Style="{StaticResource AlarmPill}" Content="{Binding AlarmPillText}"
+                    Command="{Binding ShowAlarms}" VerticalAlignment="Center"
+                    Visibility="{Binding HasAlarms, Converter={StaticResource Show}}" />
+            <ItemsControl DockPanel.Dock="Right" Margin="12,0,0,0" ItemsSource="{Binding Sections}" VerticalAlignment="Center" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource NavButton}" Content="{Binding Name}" Command="{Binding Go}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                 <!-- Shared programming across panels: how the panels stand. Opens Review and Apply. -->
                 <Button Margin="0" MaxWidth="460" Command="{Binding OpenSync}" Cursor="Hand" VerticalAlignment="Center" FocusVisualStyle="{StaticResource FocusRing}"
                         Visibility="{Binding Shared.ShowsSyncChip, Converter={StaticResource Show}}" ToolTip="Shared programming across panels: open Review and Apply"
@@ -69,22 +72,10 @@
                     </Button.Template>
                 </Button>
             </StackPanel>
-            <Button Grid.Column="3" Margin="18,0,0,0" Style="{StaticResource AlarmPill}" Content="{Binding AlarmPillText}"
-                    Command="{Binding ShowAlarms}" VerticalAlignment="Center"
-                    Visibility="{Binding HasAlarms, Converter={StaticResource Show}}" />
-            <ItemsControl Grid.Row="1" Grid.ColumnSpan="4" Margin="-14,6,0,0" ItemsSource="{Binding Sections}" Focusable="False">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <WrapPanel Orientation="Horizontal" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Button Style="{StaticResource NavButton}" Content="{Binding Name}" Command="{Binding Go}" />
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </Grid>
+            <TextBlock Margin="20,0,0,0" VerticalAlignment="Center" FontSize="14" Foreground="{StaticResource TextTertiary}"
+                       Text="{Binding NoticeText}" ToolTip="{Binding NoticeText}" TextTrimming="CharacterEllipsis"
+                       Visibility="{Binding HasNotice, Converter={StaticResource Show}}" />
+        </DockPanel>
 
         <!-- In a cell of a Smart Client view there is no header; what is wrong with where the data comes from still shows. -->
         <TextBlock Margin="14,8,14,0" FontSize="13" Foreground="{StaticResource TextTertiary}" Text="{Binding NoticeText}" ToolTip="{Binding NoticeText}"
