@@ -97,7 +97,7 @@ namespace XpIntrusion.Setup
 
             if (willRestart) steps.Add("Stop the Event Server. XProtect raises no events or alarms until it is started again, about half a minute later.");
             steps.Add((replacing ? "Replace the plugin's files in " : "Copy the plugin's " + Count(payload.FileCount, "file", "files") + " to ") + state.PluginFolder + "."
-                + (action == SetupAction.Upgrade ? " " + SetupText.PluginVersion(installed) + " becomes " + SetupText.PluginVersion(mine) + "." : string.Empty));
+                + (action == SetupAction.Upgrade ? " " + SetupText.PluginVersion(installed) + " becomes " + SetupText.Release(payload) + "." : string.Empty));
             if (alarmTools)
             {
                 steps.Add("Install Alarm Tools for XProtect " + SetupText.PluginVersion(carried) + " (Solutions Central's Alarm Manager additions: Send To, "

@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased (1.0.0)
+## Unreleased (1.0.0-beta.1)
 
-First version of Intrusion Central.
+First version of Intrusion Central, released as a beta until more sites have used it.
 
 - XProtect Access integration for intrusion panels: panels, areas, points, doors, outputs and keypads as access
   control units with state pictures on the Smart Map, right-click commands, events and cardholders.

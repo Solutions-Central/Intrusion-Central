@@ -71,7 +71,7 @@ namespace XpIntrusion.Setup
             Clear();
 
             Title(_options.Mode == SetupMode.Uninstall ? "Remove " + SetupText.ShortName : SetupText.Product);
-            Small(payload.Present ? "Version " + SetupText.PluginVersion(payload.Version) + " · For XProtect " + SetupText.XProtectName(payload.NeedsXProtect) + " and Newer" : "No Plugin in This Installer");
+            Small(payload.Present ? "Version " + SetupText.Release(payload) + " · For XProtect " + SetupText.XProtectName(payload.NeedsXProtect) + " and Newer" : "No Plugin in This Installer");
 
             Heading("On This Computer");
             foreach (PartState part in state.Parts)

@@ -42,7 +42,7 @@ namespace XpIntrusion.Plugin
 
         public override string Manufacturer => "Solutions Central";
 
-        public override string VersionString => typeof(IntrusionPluginDefinition).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+        public override string VersionString => ReleaseLabel.Of(typeof(IntrusionPluginDefinition).Assembly);
 
         public override Image Icon => _icon ??= PluginIcons.Shield(16);
 

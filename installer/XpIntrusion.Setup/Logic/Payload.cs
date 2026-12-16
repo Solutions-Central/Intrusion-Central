@@ -37,8 +37,9 @@ namespace XpIntrusion.Setup
         /// <summary>The name of the list inside the installer. It is never copied to the plugin's folder.</summary>
         public const string FileName = "setup-manifest.txt";
 
-        public PayloadManifest(Version version, Version needsXProtect, IReadOnlyList<PayloadFile> files, Version? alarmTools = null)
+        public PayloadManifest(Version version, Version needsXProtect, IReadOnlyList<PayloadFile> files, Version? alarmTools = null, string? label = null)
         {
+            Label = string.IsNullOrWhiteSpace(label) ? null : label!.Trim();
             Version = version;
             NeedsXProtect = needsXProtect;
             Files = files;
@@ -46,6 +47,9 @@ namespace XpIntrusion.Setup
         }
 
         public Version Version { get; }
+
+        /// <summary>The release as people see it, such as "1.0.0-beta.1"; null when it is the version itself.</summary>
+        public string? Label { get; }
 
         public Version NeedsXProtect { get; }
 
@@ -60,6 +64,7 @@ namespace XpIntrusion.Setup
             if (text is null) throw new ArgumentNullException(nameof(text));
 
             Version? version = null, needs = null, alarmTools = null;
+            string? label = null;
             var files = new List<PayloadFile>();
             foreach (string raw in text.Split('\n'))
             {
@@ -70,6 +75,7 @@ namespace XpIntrusion.Setup
                 if (name == "version") Version.TryParse(value, out version);
                 else if (name == "needs-xprotect") Version.TryParse(value, out needs);
                 else if (name == "alarm-tools") Version.TryParse(value, out alarmTools);
+                else if (name == "label") label = value;
                 else if (name == "file")
                 {
                     string[] parts = value.Split('|');
@@ -80,13 +86,14 @@ namespace XpIntrusion.Setup
                 }
             }
 
-            return version == null || files.Count == 0 ? null : new PayloadManifest(version, needs ?? new Version(0, 0), files, alarmTools);
+            return version == null || files.Count == 0 ? null : new PayloadManifest(version, needs ?? new Version(0, 0), files, alarmTools, label);
         }
 
         public string Write()
         {
             var text = new StringBuilder();
             text.Append("version=").Append(Version.ToString(3)).Append("\r\n");
+            if (Label != null) text.Append("label=").Append(Label).Append("\r\n");
             text.Append("needs-xprotect=").Append(NeedsXProtect.ToString(2)).Append("\r\n");
             if (AlarmTools != null) text.Append("alarm-tools=").Append(AlarmTools.ToString(3)).Append("\r\n");
             foreach (PayloadFile file in Files)
@@ -154,7 +161,7 @@ namespace XpIntrusion.Setup
                 if (!_entries.ContainsKey(file.Path)) throw new SetupException("The plugin inside this installer is missing " + file.Path + ". The installer was not built properly.", SetupExitCode.NoPlugin);
             }
 
-            Info = new PayloadInfo(true, manifest.Version, manifest.NeedsXProtect, Files.Count, manifest.AlarmTools);
+            Info = new PayloadInfo(true, manifest.Version, manifest.NeedsXProtect, Files.Count, manifest.AlarmTools, manifest.Label);
         }
 
         public PayloadInfo Info { get; }

@@ -123,7 +123,7 @@ namespace XpIntrusion.Setup
         public void ListInApps()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(AppsEntry)!);
-            File.WriteAllText(AppsEntry, SetupText.Product + " " + SetupText.PluginVersion(_payload.Info.Version) + Environment.NewLine);
+            File.WriteAllText(AppsEntry, SetupText.Product + " " + SetupText.Release(_payload.Info) + Environment.NewLine);
         }
 
         /// <summary>Like its MSI on a real computer: restarts an Event Server that is running, and "installs" by writing the entry.</summary>
@@ -144,7 +144,7 @@ namespace XpIntrusion.Setup
         public string? PublishOnDownloadPages()
         {
             if (!File.Exists(InstallerFile)) File.WriteAllText(InstallerFile, SetupText.Product + " " + SetupText.PluginVersion(_payload.Info.Version));
-            return DownloadPages.Publish(Httpdocs, InstallerFile, SetupText.PluginVersion(_payload.Info.Version));
+            return DownloadPages.Publish(Httpdocs, InstallerFile, SetupText.Release(_payload.Info));
         }
 
         public string? RemoveFromDownloadPages() => DownloadPages.Remove(Httpdocs);

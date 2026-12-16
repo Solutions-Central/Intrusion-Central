@@ -62,17 +62,22 @@ namespace XpIntrusion.Setup
         public static string FileName(string version) => "IntrusionCentral-Setup-" + version + ".exe";
 
         /// <summary>The installer's entry on each of the two pages.</summary>
-        public static IReadOnlyList<DownloadEntry> Entries(string version) => new[]
+        public static IReadOnlyList<DownloadEntry> Entries(string version)
         {
-            new DownloadEntry(SmartClientPage, GroupFor(SmartClientPage),
-                "Intrusion Central brings intrusion panels into XProtect: the Intrusion tab, its view items and the panels on the Smart Map. "
-                + "Run this installer on each Smart Client computer; it also installs Alarm Tools for XProtect. "
-                + "Third-party software from Solutions Central, not a Milestone product.", version, FileName(version)),
-            new DownloadEntry(AdminPage, GroupFor(AdminPage),
-                "Intrusion Central connects intrusion panels to XProtect. Run this single installer on the Event Server computer and on each "
-                + "Management Client computer; it installs what that computer needs, with Alarm Tools for XProtect. "
-                + "Third-party software from Solutions Central, not a Milestone product.", version, FileName(version)),
-        };
+            // A version with a part after it ("1.0.0-beta.1") is a pre-release, and the page says so.
+            string beta = version.IndexOf('-') > 0 ? "This is a beta release. " : string.Empty;
+            return new[]
+            {
+                new DownloadEntry(SmartClientPage, GroupFor(SmartClientPage),
+                    "Intrusion Central brings intrusion panels into XProtect: the Intrusion tab, its view items and the panels on the Smart Map. "
+                    + "Run this installer on each Smart Client computer; it also installs Alarm Tools for XProtect. "
+                    + beta + "Third-party software from Solutions Central, not a Milestone product.", version, FileName(version)),
+                new DownloadEntry(AdminPage, GroupFor(AdminPage),
+                    "Intrusion Central connects intrusion panels to XProtect. Run this single installer on the Event Server computer and on each "
+                    + "Management Client computer; it installs what that computer needs, with Alarm Tools for XProtect. "
+                    + beta + "Third-party software from Solutions Central, not a Milestone product.", version, FileName(version)),
+            };
+        }
 
         public static string GroupFor(string page) => page == AdminPage ? "Intrusion Central Installer (Solutions Central)" : "Intrusion Central (Solutions Central)";
 

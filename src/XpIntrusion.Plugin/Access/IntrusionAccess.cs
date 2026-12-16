@@ -36,7 +36,7 @@ namespace XpIntrusion.Plugin.Access
 
         public override string Manufacturer => "Solutions Central";
 
-        public override string VersionString => typeof(IntrusionAccessDefinition).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+        public override string VersionString => ReleaseLabel.Of(typeof(IntrusionAccessDefinition).Assembly);
 
         public override List<ACPlugin> ACPlugins => _plugins;
     }

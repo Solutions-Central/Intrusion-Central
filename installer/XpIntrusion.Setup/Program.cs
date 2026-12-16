@@ -90,7 +90,7 @@ namespace XpIntrusion.Setup
                     machine = windows;
                 }
 
-                log.Write(SetupText.Product + " setup " + SetupText.PluginVersion(payload.Info.Version) + ", started with: " + SetupCommandLine.Write(options)
+                log.Write(SetupText.Product + " setup " + SetupText.Release(payload.Info) + ", started with: " + SetupCommandLine.Write(options)
                     + (trial ? " (trial: nothing outside the trial folder is touched)" : string.Empty));
 
                 int code;

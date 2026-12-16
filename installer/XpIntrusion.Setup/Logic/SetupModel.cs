@@ -166,9 +166,10 @@ namespace XpIntrusion.Setup
     /// <summary>What the installer carries: which version of the plugin, and the oldest XProtect it loads in.</summary>
     public sealed class PayloadInfo
     {
-        public PayloadInfo(bool present, Version version, Version needsXProtect, int fileCount, Version? alarmTools = null)
+        public PayloadInfo(bool present, Version version, Version needsXProtect, int fileCount, Version? alarmTools = null, string? label = null)
         {
             AlarmTools = alarmTools;
+            Label = string.IsNullOrWhiteSpace(label) ? null : label!.Trim();
             Present = present;
             Version = version ?? new Version(0, 0, 0);
             NeedsXProtect = needsXProtect ?? new Version(0, 0);
@@ -182,6 +183,12 @@ namespace XpIntrusion.Setup
         public Version Version { get; }
 
         public Version NeedsXProtect { get; }
+
+        /// <summary>The release as people see it, such as "1.0.0-beta.1"; null when it is the version itself.</summary>
+        public string? Label { get; }
+
+        /// <summary>A pre-release, such as a beta: its label has a part after the version ("1.0.0-beta.1").</summary>
+        public bool IsPreRelease => Label != null && Label.IndexOf('-') > 0;
 
         public int FileCount { get; }
 
@@ -352,6 +359,9 @@ namespace XpIntrusion.Setup
 
             return version.ToString(2);
         }
+
+        /// <summary>The release the installer carries, as people see it: its label ("1.0.0-beta.1"), else its version.</summary>
+        public static string Release(PayloadInfo payload) => payload.Label ?? PluginVersion(payload.Version);
 
         /// <summary>A plugin version the way it is shown: three numbers.</summary>
         public static string PluginVersion(Version? version) => version == null ? "an Unknown Version" : Three(version).ToString(3);

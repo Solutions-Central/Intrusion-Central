@@ -268,7 +268,7 @@ namespace XpIntrusion.Setup
             {
                 key.SetValue("DisplayName", SetupText.Product);
                 key.SetValue("Publisher", SetupText.Publisher);
-                key.SetValue("DisplayVersion", SetupText.PluginVersion(_payload.Info.Version));
+                key.SetValue("DisplayVersion", SetupText.Release(_payload.Info));
                 key.SetValue("DisplayIcon", kept);
                 key.SetValue("InstallLocation", _pluginFolder);
                 key.SetValue("UninstallString", "\"" + kept + "\" /uninstall");
@@ -309,7 +309,7 @@ namespace XpIntrusion.Setup
         public string? PublishOnDownloadPages()
         {
             if (_httpdocs == null) return "The Management Server's download pages are not on this computer.";
-            return DownloadPages.Publish(_httpdocs, Assembly.GetExecutingAssembly().Location, SetupText.PluginVersion(_payload.Info.Version), _log.Write);
+            return DownloadPages.Publish(_httpdocs, Assembly.GetExecutingAssembly().Location, SetupText.Release(_payload.Info), _log.Write);
         }
 
         public string? RemoveFromDownloadPages() =>

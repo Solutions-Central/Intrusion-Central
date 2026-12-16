@@ -1,5 +1,8 @@
 # Intrusion Central
 
+> **Beta.** Intrusion Central is in beta until more sites have used it. Releases are published as pre-releases, and
+> the version carries a beta label (1.0.0-beta.1). Try it on a test system first, and report what you find.
+
 Intrusion Central brings intrusion panels into Milestone XProtect. Panels, areas, points, doors, outputs and
 keypads become XProtect Access units: they show their state on the Smart Map, take commands from a right-click,
 raise events for rules and alarms, and have their own tab in the Smart Client. The panel driver in this release
@@ -42,7 +45,7 @@ which adds Send To, Hide, Panel and Area columns and filters to the Smart Client
 
 ## Install
 
-Run `IntrusionCentral-Setup-<version>.exe` as an administrator on the Event Server and on every PC that runs the
+Run `IntrusionCentral-Setup-<release>.exe` (for example `IntrusionCentral-Setup-1.0.0-beta.1.exe`) as an administrator on the Event Server and on every PC that runs the
 Smart Client or the Management Client. It says what it found and what it will do before it does anything. It
 asks for open XProtect clients to be closed and never closes them itself, and restarts the Event Server only
 when you agree to it. The same file upgrades, repairs and uninstalls (it is listed in Installed Apps).
@@ -72,7 +75,7 @@ assemblies come from Milestone's NuGet packages at build time and are never ship
 
 ```powershell
 .\build.ps1              # build, run the tests, stage the plugin in artifacts\plugin\XpIntrusion
-.\build.ps1 -Installer   # also build artifacts\installer\IntrusionCentral-Setup-<version>.exe with Alarm Tools inside
+.\build.ps1 -Installer   # also build artifacts\installer\IntrusionCentral-Setup-<release>.exe with Alarm Tools inside
 .\deploy-local.ps1       # copy the staged plugin into this PC's XProtect plugin folder (development)
 ```
 

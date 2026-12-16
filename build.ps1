@@ -3,7 +3,7 @@
 #         .\build.ps1 -Preview   (also opens the screens in a window, no XProtect needed)
 #         .\build.ps1 -Demo      (the staged plugin shows made-up data in the Smart Client instead of asking
 #                                 the Event Server; for looking at the screens before a server is set up)
-#         .\build.ps1 -Installer (also builds artifacts\installer\IntrusionCentral-Setup-<version>.exe: one file, with the
+#         .\build.ps1 -Installer (also builds artifacts\installer\IntrusionCentral-Setup-<release>.exe: one file, with the
 #                                 staged plugin inside it, and Alarm Tools for XProtect's MSI, which it installs too)
 #         .\build.ps1 -Installer -AlarmToolsVersion 1.1.0   (which released Alarm Tools to carry; -AlarmToolsVersion none: none)
 param([switch]$Preview, [switch]$Demo, [switch]$Installer, [string]$AlarmToolsVersion = '1.2.1')
@@ -45,7 +45,11 @@ if ($Installer) {
 
     # The list that travels with the files: the version, the oldest XProtect it loads in, and each file with its size and hash.
     $version = [Reflection.AssemblyName]::GetAssemblyName((Join-Path $stage 'XpIntrusion.Plugin.dll')).Version.ToString(3)
-    $lines = @("version=$version", 'needs-xprotect=26.1')
+
+    # The release as people see it ("1.0.0-beta.1" while it is a beta), from the plugin's product version without the commit.
+    $label = ([Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $stage 'XpIntrusion.Plugin.dll')).ProductVersion -split '\+')[0]
+    if (-not $label) { $label = $version }
+    $lines = @("version=$version", "label=$label", 'needs-xprotect=26.1')
 
     # Alarm Tools for XProtect (Solutions Central's Alarm Manager additions) goes in as its released MSI, so it stays
     # installed, upgraded and removed by its own installer. Fetched once per version from its GitHub release and checked.
@@ -111,9 +115,9 @@ public static class MsiProperty {
 
     $project = Join-Path $repo 'installer\XpIntrusion.Setup\XpIntrusion.Setup.csproj'
     $alarmToolsArgs = @(); if ($alarmToolsMsi) { $alarmToolsArgs = @("-p:AlarmToolsMsi=$alarmToolsMsi") }
-    & $dotnet build $project -c Release --nologo -v minimal "-p:PayloadZip=$zip" "-p:Version=$version" @alarmToolsArgs
+    & $dotnet build $project -c Release --nologo -v minimal "-p:PayloadZip=$zip" "-p:Version=$label" @alarmToolsArgs
     if ($LASTEXITCODE -ne 0) { throw 'Building the installer failed.' }
-    $exe = Join-Path $dist "IntrusionCentral-Setup-$version.exe"
+    $exe = Join-Path $dist "IntrusionCentral-Setup-$label.exe"
     Copy-Item (Join-Path $repo 'installer\XpIntrusion.Setup\bin\Release\Intrusion-Setup.exe') $exe -Force
     Remove-Item $zip -Force -Confirm:$false
     "Installer built: $exe"

@@ -118,6 +118,27 @@ public sealed partial class SetupTests
         Assert.False(File.Exists(Path.Combine(machine.Httpdocs, DownloadPages.BackupName)));
     }
 
+    // ---- A beta ----
+
+    [Fact]
+    public void A_beta_release_label_travels_in_the_list_and_is_shown_as_the_release()
+    {
+        PayloadManifest manifest = PayloadManifest.Parse("version=1.0.0\r\nlabel=1.0.0-beta.1\r\nneeds-xprotect=26.1\r\nfile=plugin.def|3|abc\r\n")!;
+        Assert.Equal("1.0.0-beta.1", manifest.Label);
+        Assert.Contains("label=1.0.0-beta.1", manifest.Write());
+        Assert.Null(PayloadManifest.Parse("version=1.0.0\r\nfile=plugin.def|3|abc\r\n")!.Label);
+
+        var beta = new PayloadInfo(true, new Version(1, 0, 0), R1, 5, null, "1.0.0-beta.1");
+        Assert.True(beta.IsPreRelease);
+        Assert.Equal("1.0.0-beta.1", SetupText.Release(beta));
+        Assert.Equal("1.0.0", SetupText.Release(new PayloadInfo(true, new Version(1, 0, 0), R1, 5)));
+        Assert.Contains(Plan(Machine(new Version(0, 9, 0), false, Part(XProtectPart.SmartClient)), null, beta).Steps, s => s.EndsWith("0.9.0 becomes 1.0.0-beta.1."));
+
+        Assert.All(DownloadPageText.Entries("1.0.0-beta.1"), e => Assert.Contains("This is a beta release.", e.Description));
+        Assert.All(DownloadPageText.Entries("1.0.0"), e => Assert.DoesNotContain("beta", e.Description));
+        Assert.Equal("IntrusionCentral-Setup-1.0.0-beta.1.exe", DownloadPageText.Entries("1.0.0-beta.1")[0].FileName);
+    }
+
     // ---- Removing it from XProtect ----
 
     [Fact]

@@ -1,7 +1,8 @@
 name: Release
 
-# Push a tag such as v1.0.0 to build that version and publish its setup as a GitHub release.
-# The tag must match the version in Directory.Build.props.
+# Push a tag such as v1.0.0-beta.1 to build that release and publish its setup on GitHub.
+# The tag must match the release in Directory.Build.props (VersionPrefix and VersionSuffix).
+# Intrusion Central stays a beta until more sites use it: every release is published as a pre-release.
 on:
   push:
     tags: ['v*.*.*']
@@ -31,6 +32,6 @@ jobs:
         run: |
           $exe = Get-ChildItem artifacts/installer -Filter 'IntrusionCentral-Setup-*.exe' | Select-Object -First 1
           if (-not $exe) { throw 'No setup was built.' }
-          $version = $exe.BaseName.Substring('IntrusionCentral-Setup-'.Length)
-          if ("v$version" -ne $env:TAG) { throw "The tag $env:TAG does not match the built version $version (Directory.Build.props)." }
-          gh release create $env:TAG $exe.FullName --title "Intrusion Central $env:TAG" --notes-file CHANGELOG.md
+          $release = $exe.BaseName.Substring('IntrusionCentral-Setup-'.Length)
+          if ("v$release" -ne $env:TAG) { throw "The tag $env:TAG does not match the built release $release (Directory.Build.props)." }
+          gh release create $env:TAG $exe.FullName --prerelease --title "Intrusion Central $env:TAG (Beta)" --notes-file CHANGELOG.md

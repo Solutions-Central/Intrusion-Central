@@ -28,7 +28,7 @@ Nothing appears under Devices in the Management Client: panels are added under *
 
 ```
 .\build.ps1                 # builds, runs the tests, stages artifacts\plugin\XpIntrusion
-.\build.ps1 -Installer      # also builds artifacts\installer\IntrusionCentral-Setup-<version>.exe
+.\build.ps1 -Installer      # also builds artifacts\installer\IntrusionCentral-Setup-<release>.exe
 ```
 
 Install the staged folder as `C:\Program Files\Milestone\MIPPlugins\XpIntrusion` on the Event Server and on
