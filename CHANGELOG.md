@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (1.0.0-beta.1)
+## 1.0.0-beta.1 — 2026-12-16
 
 First version of Intrusion Central, released as a beta until more sites have used it.
 
